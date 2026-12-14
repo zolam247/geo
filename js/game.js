@@ -12,9 +12,13 @@ import hl from './games/higherlower.js';
 import chain from './games/chain.js';
 import speed from './games/speed.js';
 import road from './games/road.js';
+import shapes from './games/shapes.js';
+import sorter from './games/sorter.js';
+import locate from './games/locate.js';
+import explore from './games/explore.js';
 import { ctxRef } from './games/ctx.js';
 
-export const GAMES = { ...classic, daily, borders, hl, chain, speed, road };
+export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore };
 
 const list = $('#list');
 let goHome = () => {};
@@ -71,7 +75,7 @@ function setButtons() {
   $('#go').disabled = st === 'done';
   $('#skip').hidden = !(impl.skipBtn ?? !!impl.skip); $('#skip').disabled = st !== 'run';
   $('#skip').textContent = impl.skipLabel || 'Skip';
-  $('#give').disabled = st === 'done';
+  $('#give').disabled = st === 'done'; $('#give').hidden = !!impl.noGive;
   $('#q').hidden = !impl.input;
   $('#q').disabled = st === 'done' || st === 'paused' || (!impl.autoStart && st !== 'run');
 }
@@ -118,6 +122,7 @@ export function finish(why) {
   impl.end?.(why);
   if (impl.revealAll) G.revealed = true;
   impl.redraw?.(); map.paint(); stats(); setButtons();
+  if (impl.noScore) { G.state = 'done'; return; }
   const res = impl.result(why);
   res.elapsed = G.elapsed;
   const key = boardKey(), rec = { v: res.v, n: res.n, t: Math.round(G.elapsed) };

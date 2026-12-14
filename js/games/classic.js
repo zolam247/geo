@@ -55,7 +55,7 @@ function make(mode, o) {
   }
   const queued = mode !== 'type';
   return {
-    title: o.title, placeholder: o.ph, input: mode !== 'click', skipBtn: queued, autoStart: !queued, rate: true, revealAll: true,
+    title: o.title, quietTip: !!o.quiet, placeholder: o.ph, input: mode !== 'click', skipBtn: queued, autoStart: !queued, rate: true, revealAll: true,
     limit: () => G.timer * 60,
     setup(ctx) { queue = []; cur = null; buildList(ctx); counts(); },
     start(ctx) { if (queued) { queue = shuffle(G.pool); next(ctx); } },
@@ -100,7 +100,7 @@ function fmtTime() { const s = Math.round(G.elapsed); return Math.floor(s / 60) 
 import { ctxRef } from './ctx.js';
 const defs = {
   type: { title: 'Name every country', ph: 'Type a country name…' },
-  click: { title: 'Click the country', ph: '' },
+  click: { title: 'Click the country', ph: '', quiet: true },
   cap: { title: 'Name the capitals', ph: 'Type the capital…' },
   rcap: { title: 'Reverse capitals', ph: 'Type the country…' },
   flag: { title: 'Guess the flag', ph: 'Type the country…' },

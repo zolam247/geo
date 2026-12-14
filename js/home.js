@@ -4,7 +4,7 @@ import { showResult } from './globe.js';
 import { renderAchievements } from './achievements.js';
 import { renderBoard } from './leaderboard.js';
 import { dailyStreak } from './games/daily.js';
-import { store, today } from './state.js';
+import { store, today, seeded, num, flag } from './state.js';
 
 const I = {
   type: '<rect x="3" y="7" width="34" height="22" rx="4"/><path d="M9 13h2M15 13h2M21 13h2M27 13h2M9 19h2M15 19h2M21 19h2M27 19h2M12 24h16"/>',
@@ -17,6 +17,9 @@ const I = {
   hl: '<path d="M12 32V8M5 15l7-7 7 7"/><path d="M28 8v24M21 25l7 7 7-7"/>',
   chain: '<rect x="3" y="14" width="18" height="12" rx="6"/><rect x="19" y="14" width="18" height="12" rx="6"/>',
   speed: '<circle cx="20" cy="22" r="14"/><path d="M20 22l6-6M16 4h8M20 4v4"/>',
+  shapes: '<path d="M8 12l8-5 7 4 9-2 3 9-4 6 2 8-8 3-6-4-8 3-5-7 3-6z" stroke-dasharray="3 2"/>',
+  sorter: '<rect x="4" y="6" width="14" height="12" rx="3"/><rect x="22" y="6" width="14" height="12" rx="3"/><rect x="4" y="22" width="14" height="12" rx="3"/><rect x="22" y="22" width="14" height="12" rx="3"/>',
+  locate: '<path d="M20 36s-11-10-11-19a11 11 0 0 1 22 0c0 9-11 19-11 19z"/><circle cx="20" cy="17" r="4"/>',
   road: '<circle cx="8" cy="31" r="3"/><circle cx="32" cy="9" r="3"/><path d="M10 29c6-6 2-10 8-14s8-2 12-4" stroke-dasharray="3 3"/>',
 };
 export const INFO = {
@@ -30,6 +33,9 @@ export const INFO = {
   hl: ['Higher or lower', 'Which has more people, or more land? Keep the streak alive.'],
   chain: ['Country chain', 'Each country starts with the last letter of the one before.'],
   speed: ['Speed run', '60 seconds of mixed flags and capitals.'],
+  shapes: ['Outline quiz', 'Name each country from its shape alone.'],
+  sorter: ['Continent sorter', 'Put as many countries as you can on the right continent in 60 seconds.'],
+  locate: ['Pin it', 'Click where each country is. The closer you get, the more points.'],
   road: ['Road trip', 'Connect two countries through the neighbours in between.'],
 };
 const scoreText = (m, b) => {
@@ -37,7 +43,8 @@ const scoreText = (m, b) => {
   if (m === 'hl') return `${b.v} in a row`;
   if (m === 'chain') return `${b.v} linked`;
   if (m === 'speed') return `${b.v} correct`;
-  if (m === 'road') return `${b.v} pts`;
+  if (m === 'road' || m === 'locate') return `${b.v.toLocaleString('en')} pts`;
+  if (m === 'sorter') return `${b.v} right`;
   return `${b.v}/${b.n}`;
 };
 
@@ -62,14 +69,31 @@ function renderHistory() {
     }).join('')}</div><p class="note">Last ${last.length} games, oldest on the left.</p>`;
 }
 
+function heroStats() {
+  const h = history(), named = h.filter(r => CLASSIC.includes(r.m)).reduce((s, r) => s + r.v, 0);
+  const ach = Object.keys(store.get('ach', {})).length;
+  const items = [[h.length, 'games played'], [named.toLocaleString('en'), 'answers in map quizzes'], [ach, 'achievements'], [dailyStreak() + ' 🔥', 'daily streak']];
+  $('#heroStats').innerHTML = items.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+// Country of the day: the same pick for everyone on a given date
+function countryOfDay() {
+  const list = G.C.filter(c => c.pop && c.area > 1000); if (!list.length) return;
+  const c = list[Math.floor(seeded('cotd-' + today())() * list.length)];
+  const f = flag(c), nb = c.nb.map(id => G.byId[id]?.n).filter(Boolean);
+  const rows = [['Capital', c.cap], ['Population', num(c.pop) + ' (2018)'], ['Area', Math.round(c.area).toLocaleString('en') + ' km²'], ['Languages', c.lang.slice(0, 3).join(', ')], ['Currency', c.cur.slice(0, 2).join(', ')], ['Neighbours', nb.length ? nb.slice(0, 6).join(', ') + (nb.length > 6 ? ` and ${nb.length - 6} more` : '') : 'None — no land borders']];
+  $('#cotd').innerHTML = `<h2>Country of the day <small>${esc(c.ct)}</small></h2><div class="cotd">${f ? `<img src="${f}" alt="Flag of ${esc(c.n)}">` : ''}<b>${esc(c.n)}</b></div>
+    <dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || '—')}</dd>`).join('')}</dl>`;
+}
+
 export function renderHome() {
+  heroStats(); countryOfDay();
   $('#modes').innerHTML = CLASSIC.map(card).join('');
   $('#games').innerHTML = EXTRA.map(card).join('');
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
   $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}" ${reg ? '' : 'disabled'}>${esc(r === 'World' ? 'Whole world' : r)}</button>`).join('');
   $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}" ${tim ? '' : 'disabled'}>${m ? m + ' min' : 'Stopwatch'}</button>`).join('');
   $('#regionNote').textContent = reg ? '' : 'The daily mystery is the same for everyone, worldwide.';
-  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
+  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
   $('#play2').textContent = `Play ${INFO[G.mode][0]} →`;
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
@@ -87,6 +111,8 @@ export function initHome(onPlay) {
   $('#home').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.id === 'play' || b.id === 'play2') { onPlay(); return; }
+    if (b.id === 'playDaily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
+    if (b.id === 'explore') { G.mode = 'explore'; G.region = 'World'; onPlay(); return; }
     let sel;
     if (b.dataset.mode) { G.mode = b.dataset.mode; sel = `[data-mode="${G.mode}"]`; }
     else if (b.dataset.region) { G.region = b.dataset.region; sel = `[data-region="${G.region}"]`; }

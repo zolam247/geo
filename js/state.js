@@ -1,8 +1,9 @@
 // Shared game state, constants and small helpers.
 export const CONTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
 export const CLASSIC = ['type', 'click', 'cap', 'rcap', 'flag'];
-export const EXTRA = ['daily', 'borders', 'hl', 'chain', 'speed', 'road'];
+export const EXTRA = ['daily', 'shapes', 'locate', 'borders', 'sorter', 'hl', 'chain', 'speed', 'road'];
 export const MODES = [...CLASSIC, ...EXTRA];
+export const ALL_MODES = [...MODES, 'explore'];
 export const TIMERS = [0, 5, 10, 15, 20, 30];
 
 export const G = {
@@ -73,7 +74,7 @@ export const store = {
 const TOGGLES = ['showMap', 'showList', 'labels', 'hints'];
 export function loadSettings() {
   const s = store.get('settings', {});
-  if (MODES.includes(s.mode)) G.mode = s.mode;
+  if (ALL_MODES.includes(s.mode)) G.mode = s.mode === 'explore' ? 'type' : s.mode;
   if (s.region === 'World' || CONTS.includes(s.region)) G.region = s.region;
   if (TIMERS.includes(+s.tsel)) G.timer = +s.tsel;
   for (const id of TOGGLES) if (typeof s[id] === 'boolean') $('#' + id).checked = s[id];
@@ -86,7 +87,7 @@ export function saveSettings() {
 
 // Which settings each mode uses (the home menu greys out the rest).
 export const usesRegion = m => m !== 'daily';
-export const usesTimer = m => CLASSIC.includes(m) || m === 'borders';
+export const usesTimer = m => CLASSIC.includes(m) || m === 'borders' || m === 'shapes';
 
 // Scores are kept per "board": the mode plus whichever settings it uses.
 export function boardKey(mode = G.mode, region = G.region, timer = G.timer) {
