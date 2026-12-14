@@ -1,164 +1,303 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Name every country</title>
-<meta name="claude:search" content="A geography quiz where you type the name of every country in the world. Named countries turn green on a zoomable world map, and hovering shows the flag, name and capital. Optional countdown timer, and a continent-by-continent list of hidden names that fills in as you go, like a Sporcle-style world countries quiz.">
+<meta name="claude:search" content="A world geography quiz with four modes: type every country, click countries on the map, name capitals, or guess flags. Named countries turn green on a zoomable map with optional labels and a night style; hovering shows flag, name and capital. Timer, single-continent play, saved best scores, streaks, an end-of-game summary, and an English or French interface that accepts country names in many languages. Sporcle-style countries of the world quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--sea:light-dark(#cfe6f2,#0b2236);--bg:light-dark(#f4f8fb,#081a2a);--ink:light-dark(#0d2233,#e8f1f7);--mute:light-dark(#567085,#8ea7ba);--land:light-dark(#ece4d0,#2c3f50);--edge:light-dark(#b9ab8c,#4b6378);--ok:#1fa35c;--bad:#e5484d;--acc:#ffb020;--card:light-dark(#fff,#0f2a40)}
+:root{color-scheme:light dark;--sea:light-dark(#cfe6f2,#0b2236);--bg:light-dark(#f4f8fb,#081a2a);--ink:light-dark(#0d2233,#e8f1f7);--mute:light-dark(#567085,#8ea7ba);--land:light-dark(#ece4d0,#2c3f50);--np:light-dark(#ddd6c4,#1f2f3c);--edge:light-dark(#b9ab8c,#4b6378);--ok:#1fa35c;--bad:#e5484d;--acc:#ffb020;--card:light-dark(#fff,#0f2a40);--cell:light-dark(#e7eef3,#12304a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
 button,select{min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--card);padding:0 14px;cursor:pointer}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pad{padding-inline:max(16px,calc((100% - 1240px)/2))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--edge);padding:12px max(16px,calc((100% - 1240px)/2))}
-.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-h1{font-size:clamp(24px,4vw,36px);line-height:1.05;margin:0;font-weight:800;flex:1 1 auto}
-.stat{display:flex;gap:16px;align-items:baseline;font-variant-numeric:tabular-nums}
-.stat b{font-size:28px;font-weight:800}#score b{color:var(--ok)}
-#clock b.low{color:var(--bad)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--edge);padding-block:12px 8px}
+.top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+h1{font-size:clamp(22px,4vw,36px);line-height:1.05;margin:0;font-weight:800;flex:1 1 auto}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.stats b{font-size:26px;font-weight:800;color:var(--ink)}#score b{color:var(--ok)}#clock b.low{color:var(--bad)}
+#prompt{display:none;align-items:center;gap:12px;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--card);border:2px solid var(--acc);font-size:20px;font-weight:600}
+#prompt.on{display:flex}#prompt img{height:56px;border-radius:4px;box-shadow:0 0 0 1px #0003}#prompt span{flex:1}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
-#q{flex:1 1 260px;min-height:48px;font-size:18px;padding:0 14px;border-radius:10px;border:2px solid var(--edge);background:var(--card)}
-#q.hit{border-color:var(--ok)}#q:disabled{opacity:.6}
-#msg{font-size:14px;color:var(--mute);min-height:21px;margin-top:4px}
-label.t{display:flex;gap:6px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
-label.t input{width:20px;height:20px;accent-color:var(--ok)}
+#q{flex:1 1 240px;min-height:48px;font-size:18px;padding:0 14px;border-radius:10px;border:2px solid var(--edge);background:var(--card)}
+#q.hit{border-color:var(--ok)}#q.no{border-color:var(--bad);animation:sh .3s}#q:disabled{opacity:.6}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+details{margin-top:8px}summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:32px;display:flex;align-items:center;width:max-content}
+.opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-top:6px}
+.opts label{display:flex;gap:6px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
+#msg{font-size:14px;color:var(--mute);min-height:21px;margin-top:4px}
+@media(max-width:700px){header{position:static}.stats b{font-size:20px}#prompt{font-size:17px}#prompt img{height:44px}.opts select{flex:1 1 140px}}
 </style>
-<header>
- <div class="top"><h1>Name every country</h1>
-  <div class="stat"><span id="score"><b>0</b> / 197</span><span id="clock"><b>0:00</b></span></div></div>
+<header class="pad">
+ <div class="top"><h1 id="title">Name every country</h1>
+  <div class="stats"><span id="score"><b>0</b> / 197</span><span id="clock"><b>0:00</b></span><span><b id="rate">0</b> <span data-i="perMin">/min</span></span><span><span data-i="streak">Streak</span> <b id="streak">0</b></span><span id="best"></span></div></div>
+ <div id="prompt"><img id="pflag" alt=""><span id="ptext"></span></div>
  <div class="row">
-  <input id="q" placeholder="Type a country name…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Country name">
-  <select id="tsel" aria-label="Timer"><option value="0">Stopwatch</option><option value="5">5 min</option><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option><option value="30">30 min</option></select>
-  <button id="go">Start</button><button id="give">Give up</button><button id="reset">Reset</button>
+  <input id="q" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Answer">
+  <button id="go" data-i="start">Start</button><button id="skip" data-i="skip">Skip</button><button id="give" data-i="give">Give up</button><button id="reset" data-i="reset">Reset</button>
  </div>
- <div class="row">
-  <label class="t"><input type="checkbox" id="showMap" checked> Map</label>
-  <label class="t"><input type="checkbox" id="showList" checked> List</label>
-  <label class="t"><input type="checkbox" id="hints"> Hover hints (flag + capital)</label>
- </div>
- <div id="msg">Start typing — the timer starts with your first letter.</div>
+ <details id="opt" open><summary data-i="options">Options</summary><div class="opts">
+  <select id="mode" aria-label="Mode"><option value="type" data-i="m_type">Type countries</option><option value="click" data-i="m_click">Click on map</option><option value="cap" data-i="m_cap">Capitals</option><option value="flag" data-i="m_flag">Flags</option></select>
+  <select id="region" aria-label="Region"></select>
+  <select id="tsel" aria-label="Timer"><option value="0" data-i="stopwatch">Stopwatch</option><option value="5">5 min</option><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option><option value="30">30 min</option></select>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select>
+  <label><input type="checkbox" id="showMap" checked> <span data-i="map">Map</span></label>
+  <label><input type="checkbox" id="showList" checked> <span data-i="list">List</span></label>
+  <label><input type="checkbox" id="labels"> <span data-i="labels">Labels</span></label>
+  <label><input type="checkbox" id="night"> <span data-i="night">Night map</span></label>
+  <label><input type="checkbox" id="hints"> <span data-i="hints">Hover hints</span></label>
+ </div></details>
+ <div id="msg"></div>
 </header>
 <style>
-#mapwrap{position:relative;background:var(--sea);height:min(68vh,640px);min-height:320px;overflow:hidden}
+#mapwrap{--sea2:var(--sea);--land2:var(--land);--np2:var(--np);--edge2:var(--edge);position:relative;background:var(--sea2);height:min(66vh,640px);min-height:300px;overflow:hidden}
+#mapwrap.night{--sea2:#04101c;--land2:#1a2c3c;--np2:#101d29;--edge2:#2f4a62}
 #map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-#map path{fill:var(--land);stroke:var(--edge);stroke-width:.5;vector-effect:non-scaling-stroke;transition:fill .3s}
-#map path.np{fill:light-dark(#ddd6c4,#22323f)}
-#map path.ok,#map circle.ok{fill:var(--ok)}#map path.miss,#map circle.miss{fill:var(--bad)}
-#map path.pl:hover,#map circle:hover{fill:var(--acc)}
-#map circle{fill:var(--land);stroke:var(--edge);stroke-width:1;vector-effect:non-scaling-stroke}
-#map .pop{animation:pop .9s}
-@keyframes pop{0%{fill:#fff}100%{}}
+#map path{fill:var(--land2);stroke:var(--edge2);stroke-width:.5;vector-effect:non-scaling-stroke;transition:fill .3s}
+#map circle{fill:var(--land2);stroke:var(--edge2);stroke-width:1;vector-effect:non-scaling-stroke}
+#map .np{fill:var(--np2)}
+#map .ok{fill:var(--ok)}#map .miss{fill:var(--bad)}#map .cur{fill:var(--acc)}
+#map .pl:hover{fill:color-mix(in srgb,var(--acc) 70%,var(--land2))}
+#map .flash{fill:var(--bad);animation:fl .9s}
+@keyframes fl{50%{fill:#fff}}
+#map .pop{animation:pop .9s}@keyframes pop{0%{fill:#fff}}
+.night #map .ok{fill:#3ddc84;filter:drop-shadow(0 0 3px #3ddc84)}
+.night #map .miss{fill:#ff5f66}
+#map text{font:600 11px Outfit,sans-serif;fill:#0d2233;stroke:#fffc;stroke-width:3px;paint-order:stroke;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.night #map text{fill:#e8f1f7;stroke:#04101ccc}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
 .zm{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 .zm button{width:44px;padding:0;font-size:20px;font-weight:600}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px #0004;display:none;min-width:150px;max-width:240px}
 #tip img{width:72px;display:block;border-radius:3px;margin-bottom:6px;box-shadow:0 0 0 1px #0002}
 #tip b{display:block;font-size:17px;line-height:1.2}#tip span{font-size:14px;color:var(--mute)}
+@media(max-width:700px){#mapwrap{height:max(240px,62vw);min-height:0}.zm{flex-direction:row;right:8px;bottom:8px}.zm button{width:38px;min-height:38px}}
 </style>
-<section id="mapwrap"><svg id="map" aria-label="World map"></svg><div id="load">Loading map…</div>
+<section id="mapwrap"><svg id="map" aria-label="World map"></svg><div id="load">Loading…</div>
 <div class="zm"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="z0" aria-label="Reset view">⟲</button></div></section>
 <div id="tip"></div>
 <style>
-#list{padding:24px max(16px,calc((100% - 1240px)/2)) 48px}
+#list{padding-block:8px 48px}
 #list h2{font-size:22px;margin:28px 0 10px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:4px}
-#list h2 small{font-size:16px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
-#list h2 small.done{color:var(--ok)}
+#list h2 small{font-size:16px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}#list h2 small.done{color:var(--ok)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
-.cell{min-height:36px;border-radius:8px;background:light-dark(#e7eef3,#12304a);display:flex;align-items:center;gap:8px;padding:4px 10px;font-size:15px;line-height:1.2}
+.cell{min-height:36px;border-radius:8px;background:var(--cell);display:flex;align-items:center;gap:8px;padding:4px 10px;font-size:15px;line-height:1.2}
 .cell.ok{background:color-mix(in srgb,var(--ok) 18%,var(--card));font-weight:600}
-.cell.miss{background:color-mix(in srgb,var(--bad) 18%,var(--card));color:var(--bad)}
+.cell.miss{background:color-mix(in srgb,var(--bad) 16%,var(--card));color:var(--bad)}
 .cell img{width:24px;flex:none;border-radius:2px;box-shadow:0 0 0 1px #0002}
+.cell small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .cell.pop{animation:cp 1s}@keyframes cp{0%{background:var(--acc)}}
+@media(max-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
-<section id="list"></section>
+<section id="list" class="pad"></section>
+<style>
+#sum{position:fixed;inset:0;z-index:20;background:#0009;display:none;place-items:center;padding:16px}
+#sum.on{display:grid}
+.box{background:var(--card);border-radius:16px;padding:24px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0006}
+.box h2{margin:0 0 4px;font-size:32px;line-height:1.05}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:16px 0}
+.big div{background:var(--cell);border-radius:10px;padding:10px}.big b{display:block;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}.big span{font-size:13px;color:var(--mute)}
+.nb{display:inline-block;background:var(--acc);color:#1b1200;border-radius:999px;padding:2px 10px;font-weight:600;font-size:14px}
+.bar{display:grid;grid-template-columns:8.5em 1fr 4.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--cell);overflow:hidden}.bar i s{display:block;height:100%;background:var(--ok)}
+.bar em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums;color:var(--mute)}
+.ms{font-size:14px;color:var(--bad);line-height:1.6}
+.box .row{justify-content:flex-end}
+</style>
+<div id="sum" role="dialog" aria-modal="true"><div class="box" id="sumbox"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
-const C=[{"id":"004","c2":"af","n":"Afghanistan","cap":"Kabul","ct":"Asia","al":["Afghanistan","Islamic Republic of Afghanistan","Afġānistān"],"ll":[33,65],"dot":false},{"id":"024","c2":"ao","n":"Angola","cap":"Luanda","ct":"Africa","al":["Angola","Republic of Angola","República de Angola","ʁɛpublika de an'ɡɔla"],"ll":[-12.5,18.5],"dot":false},{"id":"008","c2":"al","n":"Albania","cap":"Tirana","ct":"Europe","al":["Albania","Republic of Albania","Shqipëri","Shqipëria","Shqipnia"],"ll":[41,20],"dot":false},{"id":"020","c2":"ad","n":"Andorra","cap":"Andorra la Vella","ct":"Europe","al":["Andorra","Principality of Andorra","Principat d'Andorra"],"ll":[42.5,1.5],"dot":true},{"id":"784","c2":"ae","n":"United Arab Emirates","cap":"Abu Dhabi","ct":"Asia","al":["United Arab Emirates","Emirates","uae","emirates"],"ll":[24,54],"dot":false},{"id":"032","c2":"ar","n":"Argentina","cap":"Buenos Aires","ct":"South America","al":["Argentina","Argentine Republic","República Argentina"],"ll":[-34,-64],"dot":false},{"id":"051","c2":"am","n":"Armenia","cap":"Yerevan","ct":"Asia","al":["Armenia","Republic of Armenia","Hayastan","Հայաստանի Հանրապետություն"],"ll":[40,45],"dot":false},{"id":"028","c2":"ag","n":"Antigua and Barbuda","cap":"Saint John's","ct":"North America","al":["Antigua and Barbuda","antigua"],"ll":[17.05,-61.8],"dot":true},{"id":"036","c2":"au","n":"Australia","cap":"Canberra","ct":"Oceania","al":["Australia","Commonwealth of Australia"],"ll":[-27,133],"dot":false},{"id":"040","c2":"at","n":"Austria","cap":"Vienna","ct":"Europe","al":["Austria","Republic of Austria","Osterreich","Oesterreich"],"ll":[47.33333333,13.33333333],"dot":false},{"id":"031","c2":"az","n":"Azerbaijan","cap":"Baku","ct":"Asia","al":["Azerbaijan","Republic of Azerbaijan","Azərbaycan Respublikası"],"ll":[40.5,47.5],"dot":false},{"id":"108","c2":"bi","n":"Burundi","cap":"Gitega","ct":"Africa","al":["Burundi","Republic of Burundi","Republika y'Uburundi","République du Burundi"],"ll":[-3.5,30],"dot":false},{"id":"056","c2":"be","n":"Belgium","cap":"Brussels","ct":"Europe","al":["Belgium","Kingdom of Belgium","België","Belgie","Belgien","Belgique","Koninkrijk België","Royaume de Belgique","Königreich Belgien"],"ll":[50.83333333,4],"dot":false},{"id":"204","c2":"bj","n":"Benin","cap":"Porto-Novo","ct":"Africa","al":["Benin","Republic of Benin","République du Bénin"],"ll":[9.5,2.25],"dot":false},{"id":"854","c2":"bf","n":"Burkina Faso","cap":"Ouagadougou","ct":"Africa","al":["Burkina Faso"],"ll":[13,-2],"dot":false},{"id":"050","c2":"bd","n":"Bangladesh","cap":"Dhaka","ct":"Asia","al":["Bangladesh","People's Republic of Bangladesh","Gônôprôjatôntri Bangladesh"],"ll":[24,90],"dot":false},{"id":"100","c2":"bg","n":"Bulgaria","cap":"Sofia","ct":"Europe","al":["Bulgaria","Republic of Bulgaria","Република България"],"ll":[43,25],"dot":false},{"id":"048","c2":"bh","n":"Bahrain","cap":"Manama","ct":"Asia","al":["Bahrain","Kingdom of Bahrain","Mamlakat al-Baḥrayn"],"ll":[26,50.55],"dot":true},{"id":"044","c2":"bs","n":"Bahamas","cap":"Nassau","ct":"North America","al":["Bahamas","Commonwealth of the Bahamas","bahamas"],"ll":[24.25,-76],"dot":false},{"id":"070","c2":"ba","n":"Bosnia and Herzegovina","cap":"Sarajevo","ct":"Europe","al":["Bosnia and Herzegovina","Bosnia-Herzegovina","Босна и Херцеговина","bosnia"],"ll":[44,18],"dot":false},{"id":"112","c2":"by","n":"Belarus","cap":"Minsk","ct":"Europe","al":["Belarus","Republic of Belarus","Bielaruś","Белоруссия","Республика Белоруссия"],"ll":[53,28],"dot":false},{"id":"084","c2":"bz","n":"Belize","cap":"Belmopan","ct":"North America","al":["Belize"],"ll":[17.25,-88.75],"dot":false},{"id":"068","c2":"bo","n":"Bolivia","cap":"Sucre","ct":"South America","al":["Bolivia","Plurinational State of Bolivia","Buliwya","Wuliwya","Bolivia, Plurinational State of","Estado Plurinacional de Bolivia","Buliwya Mamallaqta","Wuliwya Suyu","Tetã Volívia"],"ll":[-17,-65],"dot":false},{"id":"076","c2":"br","n":"Brazil","cap":"Brasília","ct":"South America","al":["Brazil","Federative Republic of Brazil","Brasil","República Federativa do Brasil"],"ll":[-10,-55],"dot":false},{"id":"052","c2":"bb","n":"Barbados","cap":"Bridgetown","ct":"North America","al":["Barbados"],"ll":[13.16666666,-59.53333333],"dot":true},{"id":"096","c2":"bn","n":"Brunei","cap":"Bandar Seri Begawan","ct":"Asia","al":["Brunei","Nation of Brunei, Abode of Peace","Brunei Darussalam","Nation of Brunei","the Abode of Peace","brunei"],"ll":[4.5,114.66666666],"dot":false},{"id":"064","c2":"bt","n":"Bhutan","cap":"Thimphu","ct":"Asia","al":["Bhutan","Kingdom of Bhutan"],"ll":[27.5,90.5],"dot":false},{"id":"072","c2":"bw","n":"Botswana","cap":"Gaborone","ct":"Africa","al":["Botswana","Republic of Botswana","Lefatshe la Botswana"],"ll":[-22,24],"dot":false},{"id":"140","c2":"cf","n":"Central African Republic","cap":"Bangui","ct":"Africa","al":["Central African Republic","République centrafricaine","car"],"ll":[7,21],"dot":false},{"id":"124","c2":"ca","n":"Canada","cap":"Ottawa","ct":"North America","al":["Canada"],"ll":[60,-95],"dot":false},{"id":"756","c2":"ch","n":"Switzerland","cap":"Bern","ct":"Europe","al":["Switzerland","Swiss Confederation","Schweiz","Suisse","Svizzera","Svizra"],"ll":[47,8],"dot":false},{"id":"152","c2":"cl","n":"Chile","cap":"Santiago","ct":"South America","al":["Chile","Republic of Chile","República de Chile"],"ll":[-30,-71],"dot":false},{"id":"156","c2":"cn","n":"China","cap":"Beijing","ct":"Asia","al":["China","People's Republic of China","Zhōngguó","Zhongguo","Zhonghua","中华人民共和国","Zhōnghuá Rénmín Gònghéguó"],"ll":[35,105],"dot":false},{"id":"384","c2":"ci","n":"Ivory Coast","cap":"Yamoussoukro","ct":"Africa","al":["Ivory Coast","Republic of Côte d'Ivoire","Côte d'Ivoire","Cote d'Ivoire","République de Côte d'Ivoire","ivory coast","cote divoire"],"ll":[8,-5],"dot":false},{"id":"120","c2":"cm","n":"Cameroon","cap":"Yaoundé","ct":"Africa","al":["Cameroon","Republic of Cameroon","République du Cameroun"],"ll":[6,12],"dot":false},{"id":"180","c2":"cd","n":"DR Congo","cap":"Kinshasa","ct":"Africa","al":["DR Congo","Democratic Republic of the Congo","Congo-Kinshasa","Congo, the Democratic Republic of the","Democratic Republic of Congo","drc","dr congo","democratic republic of congo","congo kinshasa","zaire"],"ll":[0,25],"dot":false},{"id":"178","c2":"cg","n":"Republic of the Congo","cap":"Brazzaville","ct":"Africa","al":["Republic of the Congo","Congo","Congo-Brazzaville","republic of congo","congo brazzaville","congo republic"],"ll":[-1,15],"dot":false},{"id":"170","c2":"co","n":"Colombia","cap":"Bogotá","ct":"South America","al":["Colombia","Republic of Colombia","República de Colombia"],"ll":[4,-72],"dot":false},{"id":"174","c2":"km","n":"Comoros","cap":"Moroni","ct":"Africa","al":["Comoros","Union of the Comoros","Union des Comores","Udzima wa Komori","al-Ittiḥād al-Qumurī"],"ll":[-12.16666666,44.25],"dot":true},{"id":"132","c2":"cv","n":"Cape Verde","cap":"Praia","ct":"Africa","al":["Cape Verde","Republic of Cabo Verde","República de Cabo Verde","cape verde"],"ll":[16,-24],"dot":false},{"id":"188","c2":"cr","n":"Costa Rica","cap":"San José","ct":"North America","al":["Costa Rica","Republic of Costa Rica","República de Costa Rica"],"ll":[10,-84],"dot":false},{"id":"192","c2":"cu","n":"Cuba","cap":"Havana","ct":"North America","al":["Cuba","Republic of Cuba","República de Cuba"],"ll":[21.5,-80],"dot":false},{"id":"196","c2":"cy","n":"Cyprus","cap":"Nicosia","ct":"Europe","al":["Cyprus","Republic of Cyprus","Kýpros","Kıbrıs","Κυπριακή Δημοκρατία","Kıbrıs Cumhuriyeti"],"ll":[35,33],"dot":false},{"id":"203","c2":"cz","n":"Czechia","cap":"Prague","ct":"Europe","al":["Czechia","Czech Republic","Česká republika","Česko","czech republic","czechia"],"ll":[49.75,15.5],"dot":false},{"id":"276","c2":"de","n":"Germany","cap":"Berlin","ct":"Europe","al":["Germany","Federal Republic of Germany","Bundesrepublik Deutschland"],"ll":[51,9],"dot":false},{"id":"262","c2":"dj","n":"Djibouti","cap":"Djibouti","ct":"Africa","al":["Djibouti","Republic of Djibouti","Jabuuti","Gabuuti","République de Djibouti","Gabuutih Ummuuno","Jamhuuriyadda Jabuuti"],"ll":[11.5,43],"dot":false},{"id":"212","c2":"dm","n":"Dominica","cap":"Roseau","ct":"North America","al":["Dominica","Commonwealth of Dominica","Dominique","Wai‘tu kubuli"],"ll":[15.41666666,-61.33333333],"dot":true},{"id":"208","c2":"dk","n":"Denmark","cap":"Copenhagen","ct":"Europe","al":["Denmark","Kingdom of Denmark","Danmark","Kongeriget Danmark"],"ll":[56,10],"dot":false},{"id":"214","c2":"do","n":"Dominican Republic","cap":"Santo Domingo","ct":"North America","al":["Dominican Republic","dominican republic"],"ll":[19,-70.66666666],"dot":false},{"id":"012","c2":"dz","n":"Algeria","cap":"Algiers","ct":"Africa","al":["Algeria","People's Democratic Republic of Algeria","Dzayer","Algérie"],"ll":[28,3],"dot":false},{"id":"218","c2":"ec","n":"Ecuador","cap":"Quito","ct":"South America","al":["Ecuador","Republic of Ecuador","República del Ecuador"],"ll":[-2,-77.5],"dot":false},{"id":"818","c2":"eg","n":"Egypt","cap":"Cairo","ct":"Africa","al":["Egypt","Arab Republic of Egypt"],"ll":[27,30],"dot":false},{"id":"232","c2":"er","n":"Eritrea","cap":"Asmara","ct":"Africa","al":["Eritrea","State of Eritrea","ሃገረ ኤርትራ","Dawlat Iritriyá","ʾErtrā","Iritriyā"],"ll":[15,39],"dot":false},{"id":"724","c2":"es","n":"Spain","cap":"Madrid","ct":"Europe","al":["Spain","Kingdom of Spain","Reino de España"],"ll":[40,-4],"dot":false},{"id":"233","c2":"ee","n":"Estonia","cap":"Tallinn","ct":"Europe","al":["Estonia","Republic of Estonia","Eesti","Eesti Vabariik"],"ll":[59,26],"dot":false},{"id":"231","c2":"et","n":"Ethiopia","cap":"Addis Ababa","ct":"Africa","al":["Ethiopia","Federal Democratic Republic of Ethiopia","ʾĪtyōṗṗyā","የኢትዮጵያ ፌዴራላዊ ዲሞክራሲያዊ ሪፐብሊክ"],"ll":[8,38],"dot":false},{"id":"246","c2":"fi","n":"Finland","cap":"Helsinki","ct":"Europe","al":["Finland","Republic of Finland","Suomi","Suomen tasavalta","Republiken Finland"],"ll":[64,26],"dot":false},{"id":"242","c2":"fj","n":"Fiji","cap":"Suva","ct":"Oceania","al":["Fiji","Republic of Fiji","Viti","Matanitu ko Viti","Fijī Gaṇarājya"],"ll":[-18,175],"dot":false},{"id":"250","c2":"fr","n":"France","cap":"Paris","ct":"Europe","al":["France","French Republic","République française"],"ll":[46,2],"dot":false},{"id":"583","c2":"fm","n":"Micronesia","cap":"Palikir","ct":"Oceania","al":["Micronesia","Federated States of Micronesia","Micronesia, Federated States of","micronesia"],"ll":[6.91666666,158.25],"dot":true},{"id":"266","c2":"ga","n":"Gabon","cap":"Libreville","ct":"Africa","al":["Gabon","Gabonese Republic","République Gabonaise"],"ll":[-1,11.75],"dot":false},{"id":"826","c2":"gb","n":"United Kingdom","cap":"London","ct":"Europe","al":["United Kingdom","United Kingdom of Great Britain and Northern Ireland","Great Britain","uk","britain","great britain","england"],"ll":[54,-2],"dot":false},{"id":"268","c2":"ge","n":"Georgia","cap":"Tbilisi","ct":"Asia","al":["Georgia","Sakartvelo"],"ll":[42,43.5],"dot":false},{"id":"288","c2":"gh","n":"Ghana","cap":"Accra","ct":"Africa","al":["Ghana","Republic of Ghana"],"ll":[8,-2],"dot":false},{"id":"324","c2":"gn","n":"Guinea","cap":"Conakry","ct":"Africa","al":["Guinea","Republic of Guinea","République de Guinée"],"ll":[11,-10],"dot":false},{"id":"270","c2":"gm","n":"Gambia","cap":"Banjul","ct":"Africa","al":["Gambia","Republic of the Gambia","gambia"],"ll":[13.46666666,-16.56666666],"dot":false},{"id":"624","c2":"gw","n":"Guinea-Bissau","cap":"Bissau","ct":"Africa","al":["Guinea-Bissau","Republic of Guinea-Bissau","República da Guiné-Bissau"],"ll":[12,-15],"dot":false},{"id":"226","c2":"gq","n":"Equatorial Guinea","cap":"Malabo","ct":"Africa","al":["Equatorial Guinea","Republic of Equatorial Guinea","República de Guinea Ecuatorial","République de Guinée équatoriale","República da Guiné Equatorial"],"ll":[2,10],"dot":false},{"id":"300","c2":"gr","n":"Greece","cap":"Athens","ct":"Europe","al":["Greece","Hellenic Republic","Elláda","Ελληνική Δημοκρατία"],"ll":[39,22],"dot":false},{"id":"308","c2":"gd","n":"Grenada","cap":"St. George's","ct":"North America","al":["Grenada"],"ll":[12.11666666,-61.66666666],"dot":true},{"id":"320","c2":"gt","n":"Guatemala","cap":"Guatemala City","ct":"North America","al":["Guatemala","Republic of Guatemala"],"ll":[15.5,-90.25],"dot":false},{"id":"328","c2":"gy","n":"Guyana","cap":"Georgetown","ct":"South America","al":["Guyana","Co-operative Republic of Guyana"],"ll":[5,-59],"dot":false},{"id":"340","c2":"hn","n":"Honduras","cap":"Tegucigalpa","ct":"North America","al":["Honduras","Republic of Honduras","República de Honduras"],"ll":[15,-86.5],"dot":false},{"id":"191","c2":"hr","n":"Croatia","cap":"Zagreb","ct":"Europe","al":["Croatia","Republic of Croatia","Hrvatska","Republika Hrvatska"],"ll":[45.16666666,15.5],"dot":false},{"id":"332","c2":"ht","n":"Haiti","cap":"Port-au-Prince","ct":"North America","al":["Haiti","Republic of Haiti","République d'Haïti","Repiblik Ayiti"],"ll":[19,-72.41666666],"dot":false},{"id":"348","c2":"hu","n":"Hungary","cap":"Budapest","ct":"Europe","al":["Hungary"],"ll":[47,20],"dot":false},{"id":"360","c2":"id","n":"Indonesia","cap":"Jakarta","ct":"Asia","al":["Indonesia","Republic of Indonesia","Republik Indonesia"],"ll":[-5,120],"dot":false},{"id":"356","c2":"in","n":"India","cap":"New Delhi","ct":"Asia","al":["India","Republic of India","Bhārat","Bharat Ganrajya","இந்தியா"],"ll":[20,77],"dot":false},{"id":"372","c2":"ie","n":"Ireland","cap":"Dublin","ct":"Europe","al":["Ireland","Republic of Ireland","Éire","Poblacht na hÉireann"],"ll":[53,-8],"dot":false},{"id":"364","c2":"ir","n":"Iran","cap":"Tehran","ct":"Asia","al":["Iran","Islamic Republic of Iran","Iran, Islamic Republic of","Jomhuri-ye Eslāmi-ye Irān","iran"],"ll":[32,53],"dot":false},{"id":"368","c2":"iq","n":"Iraq","cap":"Baghdad","ct":"Asia","al":["Iraq","Republic of Iraq","Jumhūriyyat al-‘Irāq"],"ll":[33,44],"dot":false},{"id":"352","c2":"is","n":"Iceland","cap":"Reykjavik","ct":"Europe","al":["Iceland","Island","Republic of Iceland","Lýðveldið Ísland"],"ll":[65,-18],"dot":false},{"id":"376","c2":"il","n":"Israel","cap":"Jerusalem","ct":"Asia","al":["Israel","State of Israel","Medīnat Yisrā'el"],"ll":[31.47,35.13],"dot":false},{"id":"380","c2":"it","n":"Italy","cap":"Rome","ct":"Europe","al":["Italy","Italian Republic","Repubblica italiana"],"ll":[42.83333333,12.83333333],"dot":false},{"id":"388","c2":"jm","n":"Jamaica","cap":"Kingston","ct":"North America","al":["Jamaica"],"ll":[18.25,-77.5],"dot":false},{"id":"400","c2":"jo","n":"Jordan","cap":"Amman","ct":"Asia","al":["Jordan","Hashemite Kingdom of Jordan","al-Mamlakah al-Urdunīyah al-Hāshimīyah"],"ll":[31,36],"dot":false},{"id":"392","c2":"jp","n":"Japan","cap":"Tokyo","ct":"Asia","al":["Japan","Nippon","Nihon"],"ll":[36,138],"dot":false},{"id":"398","c2":"kz","n":"Kazakhstan","cap":"Astana","ct":"Asia","al":["Kazakhstan","Republic of Kazakhstan","Qazaqstan","Казахстан","Қазақстан Республикасы","Qazaqstan Respublïkası","Республика Казахстан","Respublika Kazakhstan"],"ll":[48,68],"dot":false},{"id":"404","c2":"ke","n":"Kenya","cap":"Nairobi","ct":"Africa","al":["Kenya","Republic of Kenya","Jamhuri ya Kenya"],"ll":[1,38],"dot":false},{"id":"417","c2":"kg","n":"Kyrgyzstan","cap":"Bishkek","ct":"Asia","al":["Kyrgyzstan","Kyrgyz Republic","Киргизия","Кыргыз Республикасы","Kyrgyz Respublikasy"],"ll":[41,75],"dot":false},{"id":"116","c2":"kh","n":"Cambodia","cap":"Phnom Penh","ct":"Asia","al":["Cambodia","Kingdom of Cambodia"],"ll":[13,105],"dot":false},{"id":"296","c2":"ki","n":"Kiribati","cap":"South Tarawa","ct":"Oceania","al":["Kiribati","Independent and Sovereign Republic of Kiribati","Republic of Kiribati","Ribaberiki Kiribati"],"ll":[1.41666666,173],"dot":true},{"id":"659","c2":"kn","n":"Saint Kitts and Nevis","cap":"Basseterre","ct":"North America","al":["Saint Kitts and Nevis","Federation of Saint Christopher and Nevis","st kitts and nevis","saint kitts"],"ll":[17.33333333,-62.75],"dot":true},{"id":"410","c2":"kr","n":"South Korea","cap":"Seoul","ct":"Asia","al":["South Korea","Republic of Korea","Korea, Republic of","south korea","korea republic"],"ll":[37,127.5],"dot":false},{"id":"XK","c2":"xk","n":"Kosovo","cap":"Pristina","ct":"Europe","al":["Kosovo","Republic of Kosovo","Република Косово","kosovo"],"ll":[42.666667,21.166667],"dot":false},{"id":"414","c2":"kw","n":"Kuwait","cap":"Kuwait City","ct":"Asia","al":["Kuwait","State of Kuwait","Dawlat al-Kuwait"],"ll":[29.5,45.75],"dot":false},{"id":"418","c2":"la","n":"Laos","cap":"Vientiane","ct":"Asia","al":["Laos","Lao People's Democratic Republic","Sathalanalat Paxathipatai Paxaxon Lao","laos"],"ll":[18,105],"dot":false},{"id":"422","c2":"lb","n":"Lebanon","cap":"Beirut","ct":"Asia","al":["Lebanon","Lebanese Republic","Al-Jumhūrīyah Al-Libnānīyah"],"ll":[33.83333333,35.83333333],"dot":false},{"id":"430","c2":"lr","n":"Liberia","cap":"Monrovia","ct":"Africa","al":["Liberia","Republic of Liberia"],"ll":[6.5,-9.5],"dot":false},{"id":"434","c2":"ly","n":"Libya","cap":"Tripoli","ct":"Africa","al":["Libya","State of Libya","Dawlat Libya"],"ll":[25,17],"dot":false},{"id":"662","c2":"lc","n":"Saint Lucia","cap":"Castries","ct":"North America","al":["Saint Lucia","st lucia"],"ll":[13.88333333,-60.96666666],"dot":true},{"id":"438","c2":"li","n":"Liechtenstein","cap":"Vaduz","ct":"Europe","al":["Liechtenstein","Principality of Liechtenstein","Fürstentum Liechtenstein"],"ll":[47.26666666,9.53333333],"dot":true},{"id":"144","c2":"lk","n":"Sri Lanka","cap":"Colombo","ct":"Asia","al":["Sri Lanka","Democratic Socialist Republic of Sri Lanka","ilaṅkai"],"ll":[7,81],"dot":false},{"id":"426","c2":"ls","n":"Lesotho","cap":"Maseru","ct":"Africa","al":["Lesotho","Kingdom of Lesotho","Muso oa Lesotho"],"ll":[-29.5,28.5],"dot":false},{"id":"440","c2":"lt","n":"Lithuania","cap":"Vilnius","ct":"Europe","al":["Lithuania","Republic of Lithuania","Lietuvos Respublika"],"ll":[56,24],"dot":false},{"id":"442","c2":"lu","n":"Luxembourg","cap":"Luxembourg","ct":"Europe","al":["Luxembourg","Grand Duchy of Luxembourg","Grand-Duché de Luxembourg","Großherzogtum Luxemburg","Groussherzogtum Lëtzebuerg"],"ll":[49.75,6.16666666],"dot":true},{"id":"428","c2":"lv","n":"Latvia","cap":"Riga","ct":"Europe","al":["Latvia","Republic of Latvia","Latvijas Republika"],"ll":[57,25],"dot":false},{"id":"504","c2":"ma","n":"Morocco","cap":"Rabat","ct":"Africa","al":["Morocco","Kingdom of Morocco","Al-Mamlakah al-Maġribiyah"],"ll":[32,-5],"dot":false},{"id":"492","c2":"mc","n":"Monaco","cap":"Monaco","ct":"Europe","al":["Monaco","Principality of Monaco","Principauté de Monaco"],"ll":[43.73333333,7.4],"dot":true},{"id":"498","c2":"md","n":"Moldova","cap":"Chișinău","ct":"Europe","al":["Moldova","Republic of Moldova","Moldova, Republic of","Republica Moldova","moldova"],"ll":[47,29],"dot":false},{"id":"450","c2":"mg","n":"Madagascar","cap":"Antananarivo","ct":"Africa","al":["Madagascar","Republic of Madagascar","Repoblikan'i Madagasikara","République de Madagascar"],"ll":[-20,47],"dot":false},{"id":"462","c2":"mv","n":"Maldives","cap":"Malé","ct":"Asia","al":["Maldives","Republic of the Maldives","Maldive Islands","Dhivehi Raajjeyge Jumhooriyya"],"ll":[3.25,73],"dot":true},{"id":"484","c2":"mx","n":"Mexico","cap":"Mexico City","ct":"North America","al":["Mexico","United Mexican States","Mexicanos","Estados Unidos Mexicanos"],"ll":[23,-102],"dot":false},{"id":"584","c2":"mh","n":"Marshall Islands","cap":"Majuro","ct":"Oceania","al":["Marshall Islands","Republic of the Marshall Islands","Aolepān Aorōkin M̧ajeļ"],"ll":[9,168],"dot":true},{"id":"807","c2":"mk","n":"North Macedonia","cap":"Skopje","ct":"Europe","al":["North Macedonia","Republic of North Macedonia","The former Yugoslav Republic of Macedonia","Macedonia, The Former Yugoslav Republic of","Република Северна Македонија","Macedonia","macedonia"],"ll":[41.83333333,22],"dot":false},{"id":"466","c2":"ml","n":"Mali","cap":"Bamako","ct":"Africa","al":["Mali","Republic of Mali","République du Mali"],"ll":[17,-4],"dot":false},{"id":"470","c2":"mt","n":"Malta","cap":"Valletta","ct":"Europe","al":["Malta","Republic of Malta","Repubblika ta' Malta"],"ll":[35.83333333,14.58333333],"dot":true},{"id":"104","c2":"mm","n":"Myanmar","cap":"Naypyidaw","ct":"Asia","al":["Myanmar","Republic of the Union of Myanmar","Burma","Pyidaunzu Thanmăda Myăma Nainngandaw","burma"],"ll":[22,98],"dot":false},{"id":"499","c2":"me","n":"Montenegro","cap":"Podgorica","ct":"Europe","al":["Montenegro","Crna Gora"],"ll":[42.5,19.3],"dot":false},{"id":"496","c2":"mn","n":"Mongolia","cap":"Ulan Bator","ct":"Asia","al":["Mongolia"],"ll":[46,105],"dot":false},{"id":"508","c2":"mz","n":"Mozambique","cap":"Maputo","ct":"Africa","al":["Mozambique","Republic of Mozambique","República de Moçambique"],"ll":[-18.25,35],"dot":false},{"id":"478","c2":"mr","n":"Mauritania","cap":"Nouakchott","ct":"Africa","al":["Mauritania","Islamic Republic of Mauritania","al-Jumhūriyyah al-ʾIslāmiyyah al-Mūrītāniyyah"],"ll":[20,-12],"dot":false},{"id":"480","c2":"mu","n":"Mauritius","cap":"Port Louis","ct":"Africa","al":["Mauritius","Republic of Mauritius","République de Maurice"],"ll":[-20.28333333,57.55],"dot":true},{"id":"454","c2":"mw","n":"Malawi","cap":"Lilongwe","ct":"Africa","al":["Malawi","Republic of Malawi"],"ll":[-13.5,34],"dot":false},{"id":"458","c2":"my","n":"Malaysia","cap":"Kuala Lumpur","ct":"Asia","al":["Malaysia"],"ll":[2.5,112.5],"dot":false},{"id":"516","c2":"na","n":"Namibia","cap":"Windhoek","ct":"Africa","al":["Namibia","Republic of Namibia","Namibië"],"ll":[-22,17],"dot":false},{"id":"562","c2":"ne","n":"Niger","cap":"Niamey","ct":"Africa","al":["Niger","Republic of Niger","Nijar"],"ll":[16,8],"dot":false},{"id":"566","c2":"ng","n":"Nigeria","cap":"Abuja","ct":"Africa","al":["Nigeria","Federal Republic of Nigeria","Nijeriya","Naíjíríà"],"ll":[10,8],"dot":false},{"id":"558","c2":"ni","n":"Nicaragua","cap":"Managua","ct":"North America","al":["Nicaragua","Republic of Nicaragua","República de Nicaragua"],"ll":[13,-85],"dot":false},{"id":"528","c2":"nl","n":"Netherlands","cap":"Amsterdam","ct":"Europe","al":["Netherlands","Kingdom of the Netherlands","Holland","Nederland","The Netherlands","holland"],"ll":[52.5,5.75],"dot":false},{"id":"578","c2":"no","n":"Norway","cap":"Oslo","ct":"Europe","al":["Norway","Kingdom of Norway","Norge","Noreg","Kongeriket Norge","Kongeriket Noreg"],"ll":[62,10],"dot":false},{"id":"524","c2":"np","n":"Nepal","cap":"Kathmandu","ct":"Asia","al":["Nepal","Federal Democratic Republic of Nepal","Loktāntrik Ganatantra Nepāl"],"ll":[28,84],"dot":false},{"id":"520","c2":"nr","n":"Nauru","cap":"Yaren","ct":"Oceania","al":["Nauru","Republic of Nauru","Naoero","Pleasant Island","Ripublik Naoero"],"ll":[-0.53333333,166.91666666],"dot":true},{"id":"554","c2":"nz","n":"New Zealand","cap":"Wellington","ct":"Oceania","al":["New Zealand","Aotearoa","nz"],"ll":[-41,174],"dot":false},{"id":"512","c2":"om","n":"Oman","cap":"Muscat","ct":"Asia","al":["Oman","Sultanate of Oman","Salṭanat ʻUmān"],"ll":[21,57],"dot":false},{"id":"586","c2":"pk","n":"Pakistan","cap":"Islamabad","ct":"Asia","al":["Pakistan","Islamic Republic of Pakistan","Pākistān","Islāmī Jumhūriya'eh Pākistān"],"ll":[30,70],"dot":false},{"id":"591","c2":"pa","n":"Panama","cap":"Panama City","ct":"North America","al":["Panama","Republic of Panama","República de Panamá"],"ll":[9,-80],"dot":false},{"id":"604","c2":"pe","n":"Peru","cap":"Lima","ct":"South America","al":["Peru","Republic of Peru","República del Perú"],"ll":[-10,-76],"dot":false},{"id":"608","c2":"ph","n":"Philippines","cap":"Manila","ct":"Asia","al":["Philippines","Republic of the Philippines","Repúblika ng Pilipinas"],"ll":[13,122],"dot":false},{"id":"585","c2":"pw","n":"Palau","cap":"Ngerulmud","ct":"Oceania","al":["Palau","Republic of Palau","Beluu er a Belau"],"ll":[7.5,134.5],"dot":true},{"id":"598","c2":"pg","n":"Papua New Guinea","cap":"Port Moresby","ct":"Oceania","al":["Papua New Guinea","Independent State of Papua New Guinea","Independen Stet bilong Papua Niugini","png"],"ll":[-6,147],"dot":false},{"id":"616","c2":"pl","n":"Poland","cap":"Warsaw","ct":"Europe","al":["Poland","Republic of Poland","Rzeczpospolita Polska"],"ll":[52,20],"dot":false},{"id":"408","c2":"kp","n":"North Korea","cap":"Pyongyang","ct":"Asia","al":["North Korea","Democratic People's Republic of Korea","DPRK","조선민주주의인민공화국","Chosŏn Minjujuŭi Inmin Konghwaguk","Korea, Democratic People's Republic of","north korea"],"ll":[40,127],"dot":false},{"id":"620","c2":"pt","n":"Portugal","cap":"Lisbon","ct":"Europe","al":["Portugal","Portuguese Republic","Portuguesa","República Portuguesa"],"ll":[39.5,-8],"dot":false},{"id":"600","c2":"py","n":"Paraguay","cap":"Asunción","ct":"South America","al":["Paraguay","Republic of Paraguay","República del Paraguay","Tetã Paraguái"],"ll":[-23,-58],"dot":false},{"id":"275","c2":"ps","n":"Palestine","cap":"Ramallah","ct":"Asia","al":["Palestine","State of Palestine","Palestine, State of","Dawlat Filasṭin","palestine"],"ll":[31.9,35.2],"dot":false},{"id":"634","c2":"qa","n":"Qatar","cap":"Doha","ct":"Asia","al":["Qatar","State of Qatar","Dawlat Qaṭar"],"ll":[25.5,51.25],"dot":false},{"id":"642","c2":"ro","n":"Romania","cap":"Bucharest","ct":"Europe","al":["Romania","Rumania","Roumania","România"],"ll":[46,25],"dot":false},{"id":"643","c2":"ru","n":"Russia","cap":"Moscow","ct":"Europe","al":["Russia","Russian Federation","Российская Федерация","russia"],"ll":[60,100],"dot":false},{"id":"646","c2":"rw","n":"Rwanda","cap":"Kigali","ct":"Africa","al":["Rwanda","Republic of Rwanda","Repubulika y'u Rwanda","République du Rwanda"],"ll":[-2,30],"dot":false},{"id":"682","c2":"sa","n":"Saudi Arabia","cap":"Riyadh","ct":"Asia","al":["Saudi Arabia","Kingdom of Saudi Arabia","Saudi","Al-Mamlakah al-‘Arabiyyah as-Su‘ūdiyyah"],"ll":[25,45],"dot":false},{"id":"729","c2":"sd","n":"Sudan","cap":"Khartoum","ct":"Africa","al":["Sudan","Republic of the Sudan","Jumhūrīyat as-Sūdān"],"ll":[15,30],"dot":false},{"id":"686","c2":"sn","n":"Senegal","cap":"Dakar","ct":"Africa","al":["Senegal","Republic of Senegal","République du Sénégal"],"ll":[14,-14],"dot":false},{"id":"702","c2":"sg","n":"Singapore","cap":"Singapore","ct":"Asia","al":["Singapore","Republic of Singapore","Singapura","Republik Singapura","新加坡共和国"],"ll":[1.36666666,103.8],"dot":true},{"id":"090","c2":"sb","n":"Solomon Islands","cap":"Honiara","ct":"Oceania","al":["Solomon Islands"],"ll":[-8,159],"dot":false},{"id":"694","c2":"sl","n":"Sierra Leone","cap":"Freetown","ct":"Africa","al":["Sierra Leone","Republic of Sierra Leone"],"ll":[8.5,-11.5],"dot":false},{"id":"222","c2":"sv","n":"El Salvador","cap":"San Salvador","ct":"North America","al":["El Salvador","Republic of El Salvador","República de El Salvador"],"ll":[13.83333333,-88.91666666],"dot":false},{"id":"674","c2":"sm","n":"San Marino","cap":"City of San Marino","ct":"Europe","al":["San Marino","Most Serene Republic of San Marino","Republic of San Marino","Repubblica di San Marino"],"ll":[43.76666666,12.41666666],"dot":true},{"id":"706","c2":"so","n":"Somalia","cap":"Mogadishu","ct":"Africa","al":["Somalia","Federal Republic of Somalia","aṣ-Ṣūmāl","Jamhuuriyadda Federaalka Soomaaliya","Jumhūriyyat aṣ-Ṣūmāl al-Fiderāliyya"],"ll":[10,49],"dot":false},{"id":"688","c2":"rs","n":"Serbia","cap":"Belgrade","ct":"Europe","al":["Serbia","Republic of Serbia","Srbija","Republika Srbija","Србија","Република Србија"],"ll":[44,21],"dot":false},{"id":"728","c2":"ss","n":"South Sudan","cap":"Juba","ct":"Africa","al":["South Sudan","Republic of South Sudan"],"ll":[7,30],"dot":false},{"id":"678","c2":"st","n":"São Tomé and Príncipe","cap":"São Tomé","ct":"Africa","al":["São Tomé and Príncipe","Democratic Republic of São Tomé and Príncipe","Sao Tome and Principe","República Democrática de São Tomé e Príncipe","sao tome"],"ll":[1,7],"dot":true},{"id":"740","c2":"sr","n":"Suriname","cap":"Paramaribo","ct":"South America","al":["Suriname","Republic of Suriname","Sarnam","Sranangron","Republiek Suriname"],"ll":[4,-56],"dot":false},{"id":"703","c2":"sk","n":"Slovakia","cap":"Bratislava","ct":"Europe","al":["Slovakia","Slovak Republic","Slovenská republika"],"ll":[48.66666666,19.5],"dot":false},{"id":"705","c2":"si","n":"Slovenia","cap":"Ljubljana","ct":"Europe","al":["Slovenia","Republic of Slovenia","Republika Slovenija"],"ll":[46.11666666,14.81666666],"dot":false},{"id":"752","c2":"se","n":"Sweden","cap":"Stockholm","ct":"Europe","al":["Sweden","Kingdom of Sweden","Konungariket Sverige"],"ll":[62,15],"dot":false},{"id":"748","c2":"sz","n":"Eswatini","cap":"Lobamba","ct":"Africa","al":["Eswatini","Kingdom of Eswatini","Swaziland","weSwatini","Swatini","Ngwane","Umbuso weSwatini","swaziland","eswatini"],"ll":[-26.5,31.5],"dot":false},{"id":"690","c2":"sc","n":"Seychelles","cap":"Victoria","ct":"Africa","al":["Seychelles","Republic of Seychelles","Repiblik Sesel","République des Seychelles"],"ll":[-4.58333333,55.66666666],"dot":true},{"id":"760","c2":"sy","n":"Syria","cap":"Damascus","ct":"Asia","al":["Syria","Syrian Arab Republic","Al-Jumhūrīyah Al-ʻArabīyah As-Sūrīyah","syria"],"ll":[35,38],"dot":false},{"id":"148","c2":"td","n":"Chad","cap":"N'Djamena","ct":"Africa","al":["Chad","Republic of Chad","Tchad","République du Tchad"],"ll":[15,19],"dot":false},{"id":"768","c2":"tg","n":"Togo","cap":"Lomé","ct":"Africa","al":["Togo","Togolese Republic","Togolese","République Togolaise"],"ll":[8,1.16666666],"dot":false},{"id":"764","c2":"th","n":"Thailand","cap":"Bangkok","ct":"Asia","al":["Thailand","Kingdom of Thailand","Prathet","Thai","ราชอาณาจักรไทย","Ratcha Anachak Thai"],"ll":[15,100],"dot":false},{"id":"762","c2":"tj","n":"Tajikistan","cap":"Dushanbe","ct":"Asia","al":["Tajikistan","Republic of Tajikistan","Toçikiston","Ҷумҳурии Тоҷикистон","Çumhuriyi Toçikiston"],"ll":[39,71],"dot":false},{"id":"795","c2":"tm","n":"Turkmenistan","cap":"Ashgabat","ct":"Asia","al":["Turkmenistan"],"ll":[40,60],"dot":false},{"id":"626","c2":"tl","n":"Timor-Leste","cap":"Dili","ct":"Asia","al":["Timor-Leste","Democratic Republic of Timor-Leste","East Timor","Timor","República Democrática de Timor-Leste","Repúblika Demokrátika Timór-Leste","Timór Lorosa'e","Timor Lorosae","east timor"],"ll":[-8.83333333,125.91666666],"dot":false},{"id":"776","c2":"to","n":"Tonga","cap":"Nuku'alofa","ct":"Oceania","al":["Tonga","Kingdom of Tonga"],"ll":[-20,-175],"dot":true},{"id":"780","c2":"tt","n":"Trinidad and Tobago","cap":"Port of Spain","ct":"North America","al":["Trinidad and Tobago","Republic of Trinidad and Tobago","trinidad"],"ll":[11,-61],"dot":false},{"id":"788","c2":"tn","n":"Tunisia","cap":"Tunis","ct":"Africa","al":["Tunisia","Tunisian Republic","Republic of Tunisia","al-Jumhūriyyah at-Tūnisiyyah"],"ll":[34,9],"dot":false},{"id":"792","c2":"tr","n":"Türkiye","cap":"Ankara","ct":"Asia","al":["Türkiye","Republic of Türkiye","Turkiye","Republic of Turkey","Türkiye Cumhuriyeti","turkiye"],"ll":[39,35],"dot":false},{"id":"798","c2":"tv","n":"Tuvalu","cap":"Funafuti","ct":"Oceania","al":["Tuvalu"],"ll":[-8,178],"dot":true},{"id":"158","c2":"tw","n":"Taiwan","cap":"Taipei","ct":"Asia","al":["Taiwan","Republic of China (Taiwan)","Táiwān","Republic of China","中華民國","Zhōnghuá Mínguó","Chinese Taipei","taiwan"],"ll":[23.5,121],"dot":false},{"id":"834","c2":"tz","n":"Tanzania","cap":"Dodoma","ct":"Africa","al":["Tanzania","United Republic of Tanzania","Tanzania, United Republic of","Jamhuri ya Muungano wa Tanzania"],"ll":[-6,35],"dot":false},{"id":"800","c2":"ug","n":"Uganda","cap":"Kampala","ct":"Africa","al":["Uganda","Republic of Uganda","Jamhuri ya Uganda"],"ll":[1,32],"dot":false},{"id":"804","c2":"ua","n":"Ukraine","cap":"Kyiv","ct":"Europe","al":["Ukraine","Ukrayina"],"ll":[49,32],"dot":false},{"id":"858","c2":"uy","n":"Uruguay","cap":"Montevideo","ct":"South America","al":["Uruguay","Oriental Republic of Uruguay","República Oriental del Uruguay"],"ll":[-33,-56],"dot":false},{"id":"840","c2":"us","n":"United States","cap":"Washington D.C.","ct":"North America","al":["United States","United States of America","us","usa","america","united states of america"],"ll":[38,-97],"dot":false},{"id":"860","c2":"uz","n":"Uzbekistan","cap":"Tashkent","ct":"Asia","al":["Uzbekistan","Republic of Uzbekistan","O‘zbekiston Respublikasi","Ўзбекистон Республикаси"],"ll":[41,64],"dot":false},{"id":"336","c2":"va","n":"Vatican City","cap":"Vatican City","ct":"Europe","al":["Vatican City","Vatican City State","Holy See (Vatican City State)","Vatican","Stato della Città del Vaticano","vatican","vatican city","holy see"],"ll":[41.9,12.45],"dot":true},{"id":"670","c2":"vc","n":"Saint Vincent and the Grenadines","cap":"Kingstown","ct":"North America","al":["Saint Vincent and the Grenadines","st vincent and the grenadines","saint vincent"],"ll":[13.25,-61.2],"dot":true},{"id":"862","c2":"ve","n":"Venezuela","cap":"Caracas","ct":"South America","al":["Venezuela","Bolivarian Republic of Venezuela","Venezuela, Bolivarian Republic of","República Bolivariana de Venezuela"],"ll":[8,-66],"dot":false},{"id":"704","c2":"vn","n":"Vietnam","cap":"Hanoi","ct":"Asia","al":["Vietnam","Socialist Republic of Vietnam","Cộng hòa Xã hội chủ nghĩa Việt Nam","Viet Nam","vietnam","viet nam"],"ll":[16.16666666,107.83333333],"dot":false},{"id":"548","c2":"vu","n":"Vanuatu","cap":"Port Vila","ct":"Oceania","al":["Vanuatu","Republic of Vanuatu","Ripablik blong Vanuatu","République de Vanuatu"],"ll":[-16,167],"dot":false},{"id":"882","c2":"ws","n":"Samoa","cap":"Apia","ct":"Oceania","al":["Samoa","Independent State of Samoa","Malo Saʻoloto Tutoʻatasi o Sāmoa"],"ll":[-13.58333333,-172.33333333],"dot":true},{"id":"887","c2":"ye","n":"Yemen","cap":"Sana'a","ct":"Asia","al":["Yemen","Republic of Yemen","Yemeni Republic","al-Jumhūriyyah al-Yamaniyyah"],"ll":[15,48],"dot":false},{"id":"710","c2":"za","n":"South Africa","cap":"Pretoria, Bloemfontein, Cape Town","ct":"Africa","al":["South Africa","Republic of South Africa","Suid-Afrika"],"ll":[-29,24],"dot":false},{"id":"894","c2":"zm","n":"Zambia","cap":"Lusaka","ct":"Africa","al":["Zambia","Republic of Zambia"],"ll":[-15,30],"dot":false},{"id":"716","c2":"zw","n":"Zimbabwe","cap":"Harare","ct":"Africa","al":["Zimbabwe","Republic of Zimbabwe"],"ll":[-20,30],"dot":false}];{
+{
 const $=s=>document.querySelector(s);
-const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/\bst\.?\s/g,'saint ').replace(/^the\s+/,'').replace(/[^a-z]/g,'');
-const CONTS=['Africa','Asia','Europe','North America','South America','Oceania'];
-const byId={},lookup={},found=new Set();
-C.forEach(c=>{byId[c.id]=c;c.al.forEach(a=>{const k=norm(a);if(k.length>1)lookup[k]=c});});
-let flags=null,flagUrl={},state='idle',t0=0,elapsed=0,limit=15*60,tick=null,revealed=false;
-fetch('flags.json').then(r=>r.json()).then(j=>{flags=j;refreshList()}).catch(()=>{});
-const flag=c=>{if(!flags||!flags[c.c2])return '';return flagUrl[c.c2]||(flagUrl[c.c2]=URL.createObjectURL(new Blob([flags[c.c2]],{type:'image/svg+xml'})))};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/\bst\.?\s/g,'saint ').replace(/^(the|le|la|les|l'|el)\s*/,'').replace(/[^\p{L}\p{N}]/gu,'');
+const CONTS=['Africa','Asia','Europe','North America','South America','Oceania'];
+const T={
+en:{t_type:'Name every country',t_click:'Click the country',t_cap:'Name the capitals',t_flag:'Guess the flag',ph_type:'Type a country name…',ph_cap:'Type the capital…',ph_flag:'Type the country…',ph_click:'Click the country on the map',
+start:'Start',pause:'Pause',resume:'Resume',skip:'Skip',give:'Give up',reset:'Reset',again:'Play again',close:'Close',options:'Options',m_type:'Type countries',m_click:'Click on map',m_cap:'Capitals',m_flag:'Flags',
+stopwatch:'Stopwatch',world:'Whole world',map:'Map',list:'List',labels:'Labels',night:'Night map',hints:'Hover hints',perMin:'/min',streak:'Streak',best:'Best',capital:'Capital',notyet:'Not named yet',
+go_type:'Start typing — the timer starts with your first letter.',go_q:'Press Start when you’re ready.',q_click:'Click on',q_cap:'Capital of',q_flag:'Which country has this flag?',
+already:'{} is already named.',nomatch:'No match — keep trying.',tryagain:'Not quite — {} tries left.',thatwas:'That’s {} — {} tries left.',answer:'The answer was {}.',paused:'Paused.',
+timeup:'Time’s up!',gaveup:'You gave up.',done:'All done!',newbest:'New best!',time:'Time',rate:'per minute',longest:'Longest streak',score:'Score',missed:'Missed',nomiss:'Nothing missed — perfect!',hover:'Hover the red ones on the map to learn them.',
+Africa:'Africa',Asia:'Asia',Europe:'Europe','North America':'North America','South America':'South America',Oceania:'Oceania'},
+fr:{t_type:'Nommez tous les pays',t_click:'Cliquez sur le pays',t_cap:'Nommez les capitales',t_flag:'Devinez le drapeau',ph_type:'Tapez le nom d’un pays…',ph_cap:'Tapez la capitale…',ph_flag:'Tapez le pays…',ph_click:'Cliquez sur le pays sur la carte',
+start:'Commencer',pause:'Pause',resume:'Reprendre',skip:'Passer',give:'Abandonner',reset:'Recommencer',again:'Rejouer',close:'Fermer',options:'Options',m_type:'Taper les pays',m_click:'Cliquer sur la carte',m_cap:'Capitales',m_flag:'Drapeaux',
+stopwatch:'Chronomètre',world:'Monde entier',map:'Carte',list:'Liste',labels:'Étiquettes',night:'Carte de nuit',hints:'Indices au survol',perMin:'/min',streak:'Série',best:'Record',capital:'Capitale',notyet:'Pas encore trouvé',
+go_type:'Commencez à taper — le chrono démarre à la première lettre.',go_q:'Appuyez sur Commencer quand vous êtes prêt.',q_click:'Cliquez sur',q_cap:'Capitale de',q_flag:'Quel pays a ce drapeau ?',
+already:'{} est déjà trouvé.',nomatch:'Aucune correspondance — continuez.',tryagain:'Pas tout à fait — encore {} essais.',thatwas:'Ça, c’est {} — encore {} essais.',answer:'La réponse était {}.',paused:'En pause.',
+timeup:'Temps écoulé !',gaveup:'Vous avez abandonné.',done:'Terminé !',newbest:'Nouveau record !',time:'Temps',rate:'par minute',longest:'Plus longue série',score:'Score',missed:'Manqués',nomiss:'Aucun oubli — parfait !',hover:'Survolez les pays en rouge pour les apprendre.',
+Africa:'Afrique',Asia:'Asie',Europe:'Europe','North America':'Amérique du Nord','South America':'Amérique du Sud',Oceania:'Océanie'}};
+let L='en';
+const t=(k,...a)=>{let s=T[L][k]??T.en[k]??k;a.forEach(x=>s=s.replace('{}',x));return s};
+const nm=c=>L==='fr'?c.fr:c.n;
+const store={get(k,d){try{const v=localStorage.getItem('nec:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('nec:'+k,JSON.stringify(v))}catch(e){}}};
 
-/* list */
+let C=[],byId={},lookup={},flags=null,flagUrl={};
+let mode='type',region='World',pool=[],found=new Set(),missed=new Set(),revealed=false,queue=[],cur=null,tries=0;
+let state='idle',t0=0,elapsed=0,limit=900,tick=null,streak=0,bestStreak=0,lastHit=0;
+const flag=c=>(!flags||!flags[c.c2])?'':flagUrl[c.c2]||(flagUrl[c.c2]=URL.createObjectURL(new Blob([flags[c.c2]],{type:'image/svg+xml'})));
+const say=m=>$('#msg').textContent=m;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const elapsedNow=()=>state==='run'?elapsed+(performance.now()-t0)/1000:elapsed;
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+/* ---------- settings ---------- */
+const S=store.get('settings',{});
+for(const [id,k] of [['mode','mode'],['tsel','tsel'],['lang','lang']])if(S[k]!=null)$('#'+id).value=S[k];
+for(const id of ['showMap','showList','labels','night','hints'])if(S[id]!=null)$('#'+id).checked=S[id];
+if(innerWidth<700)$('#opt').open=false;
+function saveSettings(){const o={mode:$('#mode').value,tsel:$('#tsel').value,lang:$('#lang').value,region:$('#region').value};for(const id of ['showMap','showList','labels','night','hints'])o[id]=$('#'+id).checked;store.set('settings',o)}
+
+function applyLang(){L=$('#lang').value;document.documentElement.lang=L;
+ document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ const r=$('#region'),v=r.value||S.region||'World';r.innerHTML=`<option value="World">${t('world')}</option>`+CONTS.map(c=>`<option value="${c}">${t(c)}</option>`).join('');r.value=v;
+ $('#title').textContent=t('t_'+mode);$('#q').placeholder=t('ph_'+mode);}
+
+/* ---------- list ---------- */
 const list=$('#list');
-list.innerHTML=CONTS.map(ct=>{const cs=C.filter(c=>c.ct===ct).sort((a,b)=>a.n.localeCompare(b.n));
- return `<h2>${ct}<small id="cnt-${ct.replace(' ','')}">0 / ${cs.length}</small></h2><div class="grid">${cs.map(c=>`<div class="cell" id="cell-${c.id}"></div>`).join('')}</div>`}).join('');
-function drawCell(c){const el=document.getElementById('cell-'+c.id);const ok=found.has(c.id);
- if(ok||revealed){el.className='cell '+(ok?'ok':'miss');const f=flag(c);el.innerHTML=(f?`<img alt="" src="${f}">`:'')+esc(c.n)}else{el.className='cell';el.innerHTML=''}}
-function refreshList(){C.forEach(drawCell);CONTS.forEach(ct=>{const all=C.filter(c=>c.ct===ct),n=all.filter(c=>found.has(c.id)).length,e=document.getElementById('cnt-'+ct.replace(' ',''));e.textContent=n+' / '+all.length;e.classList.toggle('done',n===all.length)})}
-refreshList();
+function buildList(){const cs=CONTS.filter(ct=>pool.some(c=>c.ct===ct));
+ list.innerHTML=cs.map(ct=>{const a=pool.filter(c=>c.ct===ct).sort((x,y)=>nm(x).localeCompare(nm(y),L));
+  return `<h2>${esc(t(ct))}<small id="cnt-${ct.replace(' ','')}"></small></h2><div class="grid">${a.map(c=>`<div class="cell" id="cell-${c.id}"></div>`).join('')}</div>`}).join('');
+ pool.forEach(drawCell);counts()}
+function drawCell(c){const el=document.getElementById('cell-'+c.id);if(!el)return;const ok=found.has(c.id),bad=missed.has(c.id)||revealed&&!ok;
+ if(ok||bad){el.className='cell '+(ok?'ok':'miss');const f=flag(c);el.innerHTML=(f?`<img alt="" src="${f}">`:'')+`<span>${esc(nm(c))}${mode==='cap'?`<small>${esc(c.cap)}</small>`:''}</span>`}else{el.className='cell';el.innerHTML=''}}
+function counts(){CONTS.forEach(ct=>{const e=document.getElementById('cnt-'+ct.replace(' ',''));if(!e)return;const a=pool.filter(c=>c.ct===ct),n=a.filter(c=>found.has(c.id)).length;e.textContent=n+' / '+a.length;e.classList.toggle('done',n===a.length)})}
 
-/* map */
-const svg=d3.select('#map'),g=svg.append('g');let zoom,paths,dots;
+/* ---------- map ---------- */
+const svg=d3.select('#map'),g=svg.append('g'),gl=svg.append('g');const W=1000,H=520;svg.attr('viewBox',`0 0 ${W} ${H}`);
+let zoom,paths,dots,feats,K=1,info={};
 const proj=d3.geoNaturalEarth1(),gp=d3.geoPath(proj);
+function project(){proj.rotate([region==='Oceania'?-160:0,0]).fitExtent([[4,4],[W-4,H-4]],{type:'Sphere'});
+ paths.attr('d',gp);info={};
+ for(const f of feats){const c=byId[f.id];if(!c)continue;const polys=f.geometry.type==='MultiPolygon'?f.geometry.coordinates.map(p=>({type:'Polygon',coordinates:p})):[f.geometry];
+  for(const p of polys){const a=gp.area(p);if(!info[f.id]||a>info[f.id].a)info[f.id]={a,b:gp.bounds(p),pt:gp.centroid(p)}}}
+ dots.each(function(c){const p=proj([c.ll[1],c.ll[0]]);this.setAttribute('cx',p[0]);this.setAttribute('cy',p[1]);if(!info[c.id]||info[c.id].a<4)info[c.id]={a:0,b:[p,p],pt:p,dot:1}});
+ drawLabels()}
+function fit(){if(!zoom)return;let tr=d3.zoomIdentity;
+ if(region!=='World'){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of pool){if(region==='Europe'&&c.id==='643')continue;const i=info[c.id];if(!i)continue;x0=Math.min(x0,i.b[0][0]);y0=Math.min(y0,i.b[0][1]);x1=Math.max(x1,i.b[1][0]);y1=Math.max(y1,i.b[1][1])}
+  const k=Math.min(20,.92/Math.max((x1-x0)/W,(y1-y0)/H));tr=d3.zoomIdentity.translate(W/2,H/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2)}
+ svg.transition().duration(700).call(zoom.transform,tr)}
+const inPool=id=>pool.some(c=>c.id===id);
+function cls(id){const c=byId[id];if(!c||!inPool(id))return 'np';if(found.has(id))return 'ok';if(missed.has(id)||revealed)return 'miss';if(cur&&cur.id===id&&mode==='cap')return 'cur';return 'pl'}
+function paint(){if(!paths)return;paths.attr('class',d=>cls(d.id));dots.attr('class',c=>cls(c.id)).attr('display',c=>inPool(c.id)?null:'none');drawLabels()}
+function drawLabels(){if(!paths)return;const on=$('#labels').checked;
+ const ids=on?pool.filter(c=>found.has(c.id)||missed.has(c.id)||revealed).map(c=>c.id).filter(id=>info[id]):[];
+ gl.attr('transform',d3.zoomTransform(svg.node()));
+ gl.selectAll('text').data(ids,d=>d).join('text').text(id=>nm(byId[id])).attr('x',id=>info[id].pt[0]).attr('y',id=>info[id].pt[1]+(info[id].dot?-8/K:0))
+  .attr('font-size',11/K).attr('stroke-width',3/K).attr('display',id=>{const i=info[id];return (i.dot?K>3:i.a*K*K>900)?null:'none'})}
 async function loadMap(){
  const r=await fetch('world.json');const rd=r.body.getReader();let got=0,parts=[];
  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent='Loading map… '+Math.round(got/1024)+' KB'}
- const topo=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
- const feats=topojson.feature(topo,topo.objects.countries).features.filter(f=>f.id!=='010');
- const w=1000,h=520;svg.attr('viewBox',`0 0 ${w} ${h}`);proj.fitExtent([[4,4],[w-4,h-4]],{type:'Sphere'});
- paths=g.selectAll('path').data(feats).join('path').attr('d',gp).attr('class',d=>byId[d.id]?'pl':'np');
- dots=g.selectAll('circle').data(C.filter(c=>c.dot)).join('circle').attr('r',3).each(function(c){const p=proj([c.ll[1],c.ll[0]]);this.setAttribute('cx',p[0]);this.setAttribute('cy',p[1])});
- zoom=d3.zoom().scaleExtent([1,24]).translateExtent([[0,0],[w,h]]).on('zoom',e=>{g.attr('transform',e.transform);dots.attr('r',3/Math.sqrt(e.transform.k))});
- svg.call(zoom);$('#load').remove();
- g.selectAll('path.pl,circle').on('pointermove',(e,d)=>showTip(e,byId[d.id]||d)).on('pointerleave',()=>tip.style.display='none');
- paint();
+ const topo=JSON.parse(await new Blob(parts).text());
+ feats=topojson.feature(topo,topo.objects.countries).features.filter(f=>f.id!=='010');
+ paths=g.selectAll('path').data(feats).join('path');
+ dots=g.selectAll('circle').data(C.filter(c=>c.dot)).join('circle');
+ zoom=d3.zoom().scaleExtent([1,40]).translateExtent([[-W*.1,-H*.1],[W*1.1,H*1.1]]).on('zoom',e=>{g.attr('transform',e.transform);K=e.transform.k;dots.attr('r',3/Math.sqrt(K));drawLabels()});
+ svg.call(zoom);$('#load').remove();project();paint();fit();
+ g.on('pointermove',e=>{const d=d3.select(e.target).datum();if(d&&byId[d.id])showTip(e,byId[d.id]);else tip.style.display='none'}).on('pointerleave',()=>tip.style.display='none');
+ g.on('click',e=>{const d=d3.select(e.target).datum();if(!d||!byId[d.id])return;if(mode==='click')clickAnswer(byId[d.id]);else showTip(e,byId[d.id])});
 }
-loadMap().catch(()=>$('#load').textContent='Map could not load — the list still works.');
-function paint(){if(!paths)return;const cls=c=>!c?'np':found.has(c.id)?'pl ok':revealed?'pl miss':'pl';paths.attr('class',d=>cls(byId[d.id]));dots.attr('class',c=>cls(c).replace('pl','').trim())}
-$('#zi').onclick=()=>svg.transition().call(zoom.scaleBy,1.6);
-$('#zo').onclick=()=>svg.transition().call(zoom.scaleBy,1/1.6);
-$('#z0').onclick=()=>svg.transition().call(zoom.transform,d3.zoomIdentity);
+$('#zi').onclick=()=>zoom&&svg.transition().call(zoom.scaleBy,1.6);
+$('#zo').onclick=()=>zoom&&svg.transition().call(zoom.scaleBy,1/1.6);
+$('#z0').onclick=fit;
 
-/* tooltip */
+/* ---------- tooltip ---------- */
 const tip=$('#tip');
-function showTip(e,c){const known=found.has(c.id)||revealed,hint=$('#hints').checked;const f=flag(c);
- tip.innerHTML=known?`${f?`<img alt="" src="${f}">`:''}<b>${esc(c.n)}</b><span>Capital: ${esc(c.cap||'—')}</span>`
-  :hint?`${f?`<img alt="" src="${f}">`:''}<b>???</b><span>Capital: ${esc(c.cap||'—')}</span>`:`<b>???</b><span>Not named yet</span>`;
+function showTip(e,c){if(!inPool(c.id)){tip.style.display='none';return}
+ const known=found.has(c.id)||missed.has(c.id)||revealed,hint=$('#hints').checked&&mode==='type',f=flag(c),img=f?`<img alt="" src="${f}">`:'';
+ tip.innerHTML=known?`${img}<b>${esc(nm(c))}</b><span>${t('capital')}: ${esc(c.cap||'—')}</span>`:hint?`${img}<b>???</b><span>${t('capital')}: ${esc(c.cap||'—')}</span>`:`<b>???</b><span>${t('notyet')}</span>`;
  tip.style.display='block';const r=tip.getBoundingClientRect();let x=e.clientX+14,y=e.clientY+14;
- if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(y+r.height>innerHeight-8)y=e.clientY-r.height-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+ if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(y+r.height>innerHeight-8)y=e.clientY-r.height-14;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'}
+addEventListener('scroll',()=>tip.style.display='none',{passive:true});
 
-/* timer */
-const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function showClock(){const s=state==='run'?elapsed+(performance.now()-t0)/1000:elapsed;const b=$('#clock b');
- if(limit){const left=limit-s;b.textContent=fmt(left);b.classList.toggle('low',left<=60);if(left<=0&&state==='run')finish('Time\'s up!')}else{b.textContent=fmt(s)}}
-function start(){if(state==='done')return;state='run';t0=performance.now();clearInterval(tick);tick=setInterval(showClock,250);$('#go').textContent='Pause';$('#tsel').disabled=true;$('#q').disabled=false;$('#q').focus()}
-function pause(){elapsed+=(performance.now()-t0)/1000;state='paused';clearInterval(tick);showClock();$('#go').textContent='Resume';$('#q').disabled=true;say('Paused.')}
-function finish(m){if(state==='run')elapsed+=(performance.now()-t0)/1000;state='done';clearInterval(tick);showClock();revealed=true;$('#q').disabled=true;$('#go').textContent='Start';$('#go').disabled=true;
- say(`${m} You named ${found.size} of ${C.length} in ${fmt(elapsed)}. Missed ones are in red — hover to learn them.`);refreshList();paint()}
-function reset(){clearInterval(tick);state='idle';elapsed=0;found.clear();revealed=false;limit=+$('#tsel').value*60;$('#tsel').disabled=false;$('#go').disabled=false;$('#go').textContent='Start';$('#q').disabled=false;$('#q').value='';
- $('#score b').textContent=0;showClock();refreshList();paint();say('Start typing — the timer starts with your first letter.')}
-$('#go').onclick=()=>state==='run'?pause():start();
-$('#give').onclick=()=>{if(state!=='done')finish('You gave up.')};
-$('#reset').onclick=reset;
-$('#tsel').onchange=()=>{limit=+$('#tsel').value*60;showClock()};
-const say=m=>$('#msg').textContent=m;
-
-/* guessing */
-$('#q').addEventListener('input',e=>{if(state==='done')return;if(state!=='run')start();
- const k=norm(e.target.value),c=lookup[k];if(!c)return;
- if(found.has(c.id)){say(c.n+' is already named.');return}
- found.add(c.id);e.target.value='';$('#score b').textContent=found.size;say('✓ '+c.n+' — capital '+(c.cap||'—'));
- e.target.classList.add('hit');setTimeout(()=>e.target.classList.remove('hit'),400);
- refreshList();paint();document.getElementById('cell-'+c.id).classList.add('pop');
+/* ---------- stats & timer ---------- */
+const bestKey=()=>[mode,region,$('#tsel').value].join('|');
+function showBest(){const b=store.get('best',{})[bestKey()];$('#best').innerHTML=b?`${esc(t('best'))} <b>${b.f}</b> / ${b.n} · ${fmt(b.time)}`:''}
+function stats(){const s=elapsedNow();$('#score').innerHTML=`<b>${found.size}</b> / ${pool.length}`;$('#rate').textContent=s>5?(found.size/(s/60)).toFixed(1):'0';$('#streak').textContent=streak;
+ const b=$('#clock b');if(limit){const left=limit-s;b.textContent=fmt(Math.ceil(left));b.classList.toggle('low',left<=60);if(left<=0&&state==='run')finish('timeup')}else{b.textContent=fmt(s);b.classList.remove('low')}}
+function hit(c){found.add(c.id);const now=elapsedNow();streak=(mode==='type'&&lastHit&&now-lastHit>20)?1:streak+1;lastHit=now;bestStreak=Math.max(bestStreak,streak);
+ drawCell(c);counts();paint();const el=document.getElementById('cell-'+c.id);el&&el.classList.add('pop');
  if(paths){paths.filter(d=>d.id===c.id).classed('pop',true);dots.filter(d=>d.id===c.id).classed('pop',true)}
- if(found.size===C.length)finish('🎉 You named every country!')});
+ const q=$('#q');q.classList.add('hit');setTimeout(()=>q.classList.remove('hit'),400);stats()}
+function miss(c){missed.add(c.id);streak=0;drawCell(c);paint();stats()}
 
-/* view toggles */
-$('#showMap').onchange=e=>$('#mapwrap').style.display=e.target.checked?'':'none';
-$('#showList').onchange=e=>list.style.display=e.target.checked?'':'none';
-$('#hints').onchange=()=>tip.style.display='none';
-showClock();
+/* ---------- game flow ---------- */
+function setButtons(){const q=mode!=='type';$('#go').textContent=t(state==='run'?'pause':state==='paused'?'resume':'start');$('#go').disabled=state==='done';
+ $('#skip').style.display=q?'':'none';$('#skip').disabled=state!=='run';$('#give').disabled=state==='done';
+ $('#q').style.display=mode==='click'?'none':'';$('#q').disabled=state==='done'||state==='paused'||(q&&state!=='run');}
+function newGame(){clearInterval(tick);mode=$('#mode').value;region=$('#region').value;limit=+$('#tsel').value*60;
+ pool=region==='World'?C:C.filter(c=>c.ct===region);found=new Set();missed=new Set();revealed=false;cur=null;tries=0;queue=[];
+ state='idle';elapsed=0;streak=0;bestStreak=0;lastHit=0;$('#q').value='';$('#sum').classList.remove('on');
+ applyLang();buildList();if(paths){project();paint();fit()}showPrompt();setButtons();stats();showBest();say(t(mode==='type'?'go_type':'go_q'));saveSettings()}
+function start(){if(state==='done')return;if(state==='idle'&&mode!=='type'){say('');queue=shuffle(pool);next()}
+ state='run';t0=performance.now();clearInterval(tick);tick=setInterval(stats,250);setButtons();if(mode!=='click')$('#q').focus();if(state==='run'&&mode!=='type'&&cur)askMsg()}
+function pause(){elapsed+=(performance.now()-t0)/1000;state='paused';clearInterval(tick);stats();setButtons();say(t('paused'))}
+function next(){cur=queue.shift()||null;tries=0;$('#q').value='';if(!cur){showPrompt();if(state==='run')finish('done');return}showPrompt();paint();askMsg()}
+function askMsg(){}
+function showPrompt(){const p=$('#prompt'),img=$('#pflag');if(mode==='type'||!cur){p.classList.toggle('on',mode!=='type'&&state!=='idle'&&!!cur);return}
+ p.classList.add('on');const f=flag(cur);
+ if(mode==='flag'){img.style.display=f?'':'none';img.src=f;$('#ptext').textContent=t('q_flag')}
+ else{img.style.display='none';$('#ptext').textContent=t(mode==='cap'?'q_cap':'q_click')+' '+nm(cur)+(mode==='cap'?' ?':'')}}
+function finish(why){if(state==='done')return;if(state==='run')elapsed+=(performance.now()-t0)/1000;state='done';clearInterval(tick);revealed=true;
+ if(cur&&!found.has(cur.id))missed.add(cur.id);cur=null;$('#prompt').classList.remove('on');
+ pool.forEach(drawCell);paint();stats();setButtons();
+ const bs=store.get('best',{}),k=bestKey(),b=bs[k],nb=!b||found.size>b.f||(found.size===b.f&&elapsed<b.time);
+ if(nb&&found.size>0){bs[k]={f:found.size,n:pool.length,time:elapsed};store.set('best',bs)}showBest();
+ say(t(why));summary(why,nb&&found.size>0)}
+function summary(why,nb){const miss=pool.filter(c=>!found.has(c.id)).sort((a,b)=>nm(a).localeCompare(nm(b),L)),rate=elapsed>0?(found.size/(elapsed/60)).toFixed(1):'0';
+ const conts=CONTS.filter(ct=>pool.some(c=>c.ct===ct)).map(ct=>{const a=pool.filter(c=>c.ct===ct),n=a.filter(c=>found.has(c.id)).length;return `<div class="bar"><span>${esc(t(ct))}</span><i><s style="width:${100*n/a.length}%"></s></i><em>${n}/${a.length}</em></div>`}).join('');
+ $('#sumbox').innerHTML=`<h2>${esc(t(why))}</h2>${nb?`<span class="nb">${esc(t('newbest'))}</span>`:''}
+ <div class="big"><div><b>${found.size}/${pool.length}</b><span>${esc(t('score'))}</span></div><div><b>${fmt(elapsed)}</b><span>${esc(t('time'))}</span></div><div><b>${rate}</b><span>${esc(t('rate'))}</span></div><div><b>${bestStreak}</b><span>${esc(t('longest'))}</span></div></div>
+ ${conts}<h3>${esc(t('missed'))} (${miss.length})</h3><p class="ms">${miss.length?miss.map(c=>esc(nm(c))).join(' · '):esc(t('nomiss'))}</p>${miss.length?`<p style="font-size:14px;color:var(--mute)">${esc(t('hover'))}</p>`:''}
+ <div class="row"><button id="sclose">${esc(t('close'))}</button><button id="sagain" style="background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600">${esc(t('again'))}</button></div>`;
+ $('#sum').classList.add('on');$('#sagain').onclick=newGame;$('#sclose').onclick=()=>$('#sum').classList.remove('on');$('#sagain').focus()}
+$('#sum').onclick=e=>{if(e.target.id==='sum')$('#sum').classList.remove('on')};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#sum').classList.remove('on')});
+
+/* answers */
+function wrong(msgKey,...a){tries++;streak=0;stats();const left=3-tries;const q=$('#q');q.classList.remove('no');void q.offsetWidth;q.classList.add('no');
+ if(left<=0){say(t('answer',mode==='cap'?cur.cap:nm(cur)));miss(cur);next()}else say(t(msgKey,...a,left))}
+function clickAnswer(c){if(state!=='run'||!cur)return;
+ if(c.id===cur.id){say('✓ '+nm(c));hit(c);next();return}
+ if(paths){const sel=paths.filter(d=>d.id===c.id),dt=dots.filter(d=>d.id===c.id);[sel,dt].forEach(s=>{s.classed('flash',true);setTimeout(()=>s.classed('flash',false),900)})}
+ const target=cur;wrong('thatwas',nm(c));if(missed.has(target.id)&&paths){/* show where it was */}}
+$('#q').addEventListener('input',e=>{if(state==='done')return;const v=norm(e.target.value);
+ if(mode==='type'){if(state!=='run')start();const c=lookup[v];if(!c||!inPool(c.id))return;if(found.has(c.id)){say(t('already',nm(c)));return}
+  e.target.value='';say('✓ '+nm(c)+' — '+t('capital')+' '+(c.cap||'—'));hit(c);if(found.size===pool.length)finish('done');return}
+ if(state!=='run'||!cur)return;
+ const ok=mode==='cap'?cur.ca.some(x=>norm(x)===v):lookup[v]===cur;
+ if(ok){say('✓ '+(mode==='cap'?cur.cap+' — '+nm(cur):nm(cur)));hit(cur);next()}});
+$('#q').addEventListener('keydown',e=>{if(e.key!=='Enter'||state==='done')return;const v=$('#q').value.trim();if(!v)return;
+ if(mode==='type'){say(t('nomatch'));const q=$('#q');q.classList.remove('no');void q.offsetWidth;q.classList.add('no');return}
+ if(state==='run'&&cur){$('#q').value='';wrong('tryagain')}});
+$('#go').onclick=()=>state==='run'?pause():start();
+$('#skip').onclick=()=>{if(state!=='run'||!cur)return;say(t('answer',mode==='cap'?cur.cap:nm(cur)));miss(cur);next();$('#q').focus()};
+$('#give').onclick=()=>{if(state==='idle'||state==='paused'||state==='run')finish('gaveup')};
+$('#reset').onclick=newGame;
+['mode','region','tsel'].forEach(id=>$('#'+id).onchange=newGame);
+$('#lang').onchange=()=>{applyLang();buildList();setButtons();showPrompt();showBest();drawLabels();if(state==='idle')say(t(mode==='type'?'go_type':'go_q'));saveSettings()};
+$('#showMap').onchange=()=>{$('#mapwrap').style.display=$('#showMap').checked?'':'none';saveSettings()};
+$('#showList').onchange=()=>{list.style.display=$('#showList').checked?'':'none';saveSettings()};
+$('#labels').onchange=()=>{drawLabels();saveSettings()};
+$('#night').onchange=()=>{$('#mapwrap').classList.toggle('night',$('#night').checked);saveSettings()};
+$('#hints').onchange=()=>{tip.style.display='none';saveSettings()};
+$('#mapwrap').style.display=$('#showMap').checked?'':'none';list.style.display=$('#showList').checked?'':'none';$('#mapwrap').classList.toggle('night',$('#night').checked);
+
+/* ---------- boot ---------- */
+fetch('countries.json').then(r=>r.json()).then(data=>{C=data;
+ C.forEach(c=>{byId[c.id]=c;c.al.forEach(a=>{const k=norm(a);if(k.length>1&&!lookup[k])lookup[k]=c})});
+ C.forEach(c=>{[c.n,c.fr].forEach(a=>lookup[norm(a)]=c)});
+ applyLang();newGame();
+ loadMap().catch(()=>{const l=$('#load');if(l)l.textContent='Map could not load — the list still works.'});
+ fetch('flags.json').then(r=>r.json()).then(j=>{flags=j;pool.forEach(drawCell);showPrompt()}).catch(()=>{});
+}).catch(()=>say('Could not load country data.'));
 }
 </script></body></html>
