@@ -1,22 +1,29 @@
-// Boot: load data, wire the home menu and the game, switch between screens.
+// Boot: load data, wire the home menu, the games, accounts and rooms, and switch between screens.
 import { G, $, norm, loadSettings } from './state.js';
-import { initHome, renderHome, renderLeaderboard } from './home.js';
+import { initHome, renderHome, renderLeaderboard, renderOnline } from './home.js';
 import { initGame, newGame, pauseIfRunning, onPick } from './game.js';
 import { initMap } from './map.js';
 import { initGlobe, startSpin, stopSpin, drawStars } from './globe.js';
 import { initLeaderboard } from './leaderboard.js';
+import { initOnline, onAuth } from './online.js';
+import { initAccount } from './account.js';
+import { initRooms, createRoom, joinRoom } from './rooms.js';
 
 drawStars();
 addEventListener('resize', () => { clearTimeout(drawStars.t); drawStars.t = setTimeout(drawStars, 200); });
 
 let mapStarted = false;
 function show(screen) {
-  $('#home').hidden = screen !== 'home';
-  $('#game').hidden = screen !== 'game';
+  for (const s of ['home', 'game', 'room']) $('#' + s).hidden = screen !== s;
   try { location.hash = screen === 'game' ? 'play' : ''; } catch (e) { /* not allowed here */ }
   scrollTo(0, 0);
 }
-function goHome() { pauseIfRunning(); show('home'); renderHome(); startSpin(); }
+const onlineHandlers = {
+  create: () => createRoom(() => { stopSpin(); show('room'); }),
+  join: code => joinRoom(code, () => { stopSpin(); show('room'); }),
+};
+function refreshHome() { renderHome(); renderOnline(onlineHandlers); }
+function goHome() { pauseIfRunning(); show('home'); refreshHome(); startSpin(); }
 function play() {
   stopSpin(); show('game'); newGame();
   if (!mapStarted) {
@@ -37,11 +44,17 @@ async function boot() {
   for (const c of C) for (const a of [c.n, c.fr]) G.lookup[norm(a)] = c; // own names always win
   initHome(play);
   initGame(goHome);
+  initRooms(goHome);
   $('#homeBtn').onclick = goHome;
   renderHome();
   initGlobe().then(renderHome).catch(() => {});
-  initLeaderboard(() => { if (!$('#home').hidden) renderLeaderboard(); });
   fetch('data/flags.json').then(r => r.json()).then(j => { G.flags = j; if (!$('#home').hidden) renderHome(); }).catch(() => {});
   if (location.hash === '#play') play(); else show('home');
+  // accounts and the shared leaderboard (Supabase on the public site, the artifact database on claude.ai)
+  try { await initOnline(); } catch (e) { console.warn('Online features unavailable', e); }
+  initAccount();
+  onAuth(() => { if (!$('#home').hidden) refreshHome(); });
+  initLeaderboard(() => { if (!$('#home').hidden) renderLeaderboard(); });
+  renderOnline(onlineHandlers);
 }
 boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<p style="padding:24px">Could not load the game data.</p>'); });

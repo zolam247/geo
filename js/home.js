@@ -97,3 +97,32 @@ export function initHome(onPlay) {
   });
   $('#home').addEventListener('dblclick', e => { if (e.target.closest('.mode')) onPlay(); });
 }
+
+/* ---------- online panels (public site only) ---------- */
+import * as online from './online.js';
+import { openAccount } from './account.js';
+export async function renderOnline(handlers) {
+  const wrap = $('#onlinePanels');
+  wrap.hidden = !online.available();
+  if (wrap.hidden) return;
+  const signed = !!online.me.profile;
+  $('#mp').innerHTML = `<h2>Play with friends <small>Head-to-head flags</small></h2>
+    <p class="note">Make a private room, share its code, and race your friends to name 10 flags. First right answer wins each point.</p>
+    ${signed ? `<div class="row left"><button id="mkRoom" class="primary">Create a room</button></div>
+      <form id="joinForm" class="form inline"><input name="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" required><button type="submit">Join</button></form>`
+      : '<div class="row left"><button id="mpSign" class="primary">Sign in to play</button></div>'}`;
+  const fd = $('#friendsDaily');
+  if (!signed) { fd.innerHTML = `<h2>Friends’ daily mystery</h2><p class="note">Sign in and follow friends to compare today’s mystery results.</p>`; }
+  else {
+    fd.innerHTML = `<h2>Friends’ daily mystery <small>today</small></h2><p class="note">Loading…</p>`;
+    online.friendsDaily(today()).then(rows => {
+      fd.innerHTML = `<h2>Friends’ daily mystery <small>today</small></h2><ol class="board">${rows.map(r => `<li class="${r.me ? 'me' : ''}"><span class="pos">${r.res ? (r.res.won ? '✓' : '✗') : '·'}</span><span class="who"></span><b>${r.res ? (r.res.won ? r.res.guesses + '/6' : 'X/6') : 'not played'}</b><small></small></li>`).join('')}</ol>
+        ${rows.length < 2 ? '<p class="note">You aren’t following anyone yet.</p>' : ''}<div class="row left"><button id="addFriends">Add friends</button></div>`;
+      fd.querySelectorAll('.who').forEach((s, i) => { s.textContent = rows[i].name + (rows[i].me ? ' (you)' : ''); });
+      $('#addFriends').onclick = () => openAccount();
+    }).catch(() => { fd.innerHTML = '<h2>Friends’ daily mystery</h2><p class="note">Couldn’t load results right now.</p>'; });
+  }
+  if ($('#mpSign')) $('#mpSign').onclick = () => openAccount('in');
+  if ($('#mkRoom')) $('#mkRoom').onclick = handlers.create;
+  if ($('#joinForm')) $('#joinForm').onsubmit = e => { e.preventDefault(); const c = new FormData(e.target).get('code').trim(); if (c.length >= 4) handlers.join(c); };
+}

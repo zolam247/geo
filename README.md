@@ -56,3 +56,11 @@ js/fx.js            confetti and toasts
 data/               countries.json, world.json (map), globe.json, flags.json
 tools/build.js      regenerates the data files
 ```
+
+## Online features (public site)
+Accounts, world leaderboards, friends' daily board and head-to-head flag rooms use Supabase
+(project `name-every-country`, settings in `js/config.js`). Tables: `profiles`, `scores`, `daily_results`,
+`follows`, `h2h_stats` — all with row-level security so players can only change their own rows.
+Rooms use Supabase Realtime broadcast and presence on a channel named after the room code; the room's host
+picks the flags and decides who answered first. On claude.ai these features switch off and the artifact's own
+database runs the leaderboard instead.

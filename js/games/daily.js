@@ -2,6 +2,7 @@
 // Each wrong guess shows how far away it is and in which direction.
 import { G, $, esc, name, flag, store, today, seeded, pick, distance, bearing, arrow } from '../state.js';
 import { ctxRef } from './ctx.js';
+import { submitDaily } from '../online.js';
 
 const MAX = 6;
 let target = null, guesses = [], won = false, day = '';
@@ -97,6 +98,7 @@ const game = {
     const log = store.get('dailyLog', {}); log[day] = won ? guesses.length : 'X'; store.set('dailyLog', log);
     save(); showPrompt(); drawRows();
     ctx().map.fit([target.id], 6);
+    submitDaily(day, guesses.length, won, '').catch(() => {});
   },
   result(why) {
     const n = guesses.length;

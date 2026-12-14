@@ -8,6 +8,7 @@
 <canvas id="stars" aria-hidden="true"></canvas>
 
 <main id="home" class="screen">
+ <div class="wrap topbar"><button id="accountBtn" class="ghost" hidden>Sign in</button></div>
  <section class="hero wrap">
   <div class="hero-text">
    <p class="kicker">Geography games</p>
@@ -27,6 +28,10 @@
    <div><h3>Timer</h3><div id="timers" class="chips"></div><p id="timerNote" class="note"></p></div>
   </div>
   <button id="play2" class="cta small">Play →</button>
+ </section>
+ <section class="wrap panels" id="onlinePanels" hidden>
+  <div id="mp" class="panel"></div>
+  <div id="friendsDaily" class="panel"></div>
  </section>
  <section class="wrap panels">
   <div id="board" class="panel"></div>
@@ -74,10 +79,17 @@
  <section id="list" class="wrap"></section>
 </main>
 
+<main id="room" class="screen" hidden>
+ <header class="bar"><div class="wrap top"><button id="roomHome" class="ghost">← Leave room</button><h1>Head-to-head flags</h1><div class="stats"><span>Room <b id="roomCode"></b></span></div></div></header>
+ <section class="wrap" id="roomBody"></section>
+</main>
+
+<div id="acc" role="dialog" aria-modal="true" aria-label="Account"><div class="box" id="accbox"></div></div>
 <div id="tip"></div>
 <div id="sum" role="dialog" aria-modal="true"><div class="box" id="sumbox"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script type="module" src="js/main.js"></script>
 </body></html>
