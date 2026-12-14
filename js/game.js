@@ -1,6 +1,6 @@
 // Game controller: runs whichever game module is selected, owns the clock,
 // the shared header, scoring helpers and the end-of-game summary.
-import { G, $, esc, norm, fmt, saveSettings, boardKey, getBest, setBest, saveResult, addHistory, usesRegion } from './state.js';
+import { G, $, CONTS, esc, norm, fmt, saveSettings, boardKey, getBest, setBest, saveResult, addHistory, usesRegion } from './state.js';
 import * as map from './map.js';
 import { confetti } from './fx.js';
 import { checkAchievements } from './achievements.js';
@@ -16,13 +16,12 @@ import shapes from './games/shapes.js';
 import sorter from './games/sorter.js';
 import locate from './games/locate.js';
 import explore from './games/explore.js';
-import memory from './games/memory.js';
 import language from './games/language.js';
 import popguess from './games/popguess.js';
 import { blip, soundOn, setSound } from './sound.js';
 import { ctxRef } from './games/ctx.js';
 
-export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, memory, language, popguess };
+export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess };
 
 const list = $('#list');
 let goHome = () => {};
@@ -37,6 +36,22 @@ function good() { blip('good'); const q = $('#q'); q.classList.add('hit'); setTi
 // Games set impl.map: true (always), false (never) or 'reveal' (hidden until the game calls showMap).
 let mapOn = true;
 function showMap(on) { mapOn = on; $('#mapwrap').hidden = !mapOn || !$('#showMap').checked; if (on) { ctx.map.paint(); G.impl.focus ? G.impl.focus() : ctx.map.fit(); } }
+// "Next" step chosen by the player instead of an automatic jump.
+let pendingNext = null;
+function waitNext(fn, label = 'Next →') { pendingNext = fn; const b = $('#next'); b.hidden = false; b.textContent = label; setTimeout(() => b.focus(), 0); }
+function goNext() { const fn = pendingNext; if (!fn) return; pendingNext = null; $('#next').hidden = true; fn(); if (G.impl?.input && G.state === 'run') $('#q').focus(); }
+// Per-game settings shown in the game bar: a time picker and any extra options the game offers.
+function drawOptions() {
+  const impl = G.impl, el = $('#gopts');
+  let html = '';
+  if (usesRegion(G.mode)) html += `<label class="tsel">Region <select id="gregion">${['World', ...CONTS].map(r => `<option value="${r}" ${r === G.region ? 'selected' : ''}>${r === 'World' ? 'Whole world' : r}</option>`).join('')}</select></label>`;
+  if (impl.time) html += `<label class="tsel">${esc(impl.time.label || 'Time')} <select id="gtime">${impl.time.options.map(([v, l]) => `<option value="${v}" ${String(v) === String(impl.time.get()) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  if (impl.options) html += impl.options();
+  el.innerHTML = html;
+  if ($('#gregion')) $('#gregion').onchange = e => { G.region = e.target.value; saveSettings(); newGame(); };
+  if ($('#gtime')) $('#gtime').onchange = e => { impl.time.set(e.target.value); newGame(); };
+  impl.wireOptions?.(el, newGame);
+}
 function prompt(html, cls = '') { const p = $('#prompt'); p.className = cls + (html ? ' on' : ''); p.innerHTML = html || ''; }
 function hit(c, { streak = true } = {}) {
   G.found.add(c.id);
@@ -50,7 +65,7 @@ function hit(c, { streak = true } = {}) {
   good(); stats(); saveResult();
 }
 function miss(c) { G.missed.add(c.id); G.streak = 0; G.impl.drawCell?.(c); map.paint(); stats(); saveResult(); }
-export const ctx = { now, say, shake, good, prompt, hit, miss, list, showMap: on => showMap(on), stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
+export const ctx = { now, say, shake, good, prompt, hit, miss, list, showMap: on => showMap(on), waitNext, stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
 ctxRef.ctx = ctx;
 
 /* ---------- header ---------- */
@@ -80,6 +95,8 @@ function setButtons() {
   $('#skip').hidden = !(impl.skipBtn ?? !!impl.skip); $('#skip').disabled = st !== 'run';
   $('#skip').textContent = impl.skipLabel || 'Skip';
   $('#give').disabled = st === 'done'; $('#give').hidden = !!impl.noGive;
+  if (st !== 'run') { $('#next').hidden = true; }
+  $('#clock').hidden = !!impl.noClock;
   $('#q').hidden = !impl.input;
   $('#q').disabled = st === 'done' || st === 'paused' || (!impl.autoStart && st !== 'run');
 }
@@ -98,7 +115,8 @@ export function newGame() {
   $('#mapToggle').hidden = $('#labelsToggle').hidden = impl.map === false;
   $('#hintsToggle').hidden = G.mode !== 'type';
   list.innerHTML = '';
-  say('');
+  say(''); pendingNext = null; $('#next').hidden = true;
+  drawOptions();
   impl.setup(ctx);
   map.project(); map.paint(); impl.focus ? impl.focus() : map.fit();
   setButtons(); stats(); showBest();
@@ -180,6 +198,7 @@ function onInput(e) {
   impl.input(norm(e.target.value), e.target.value, e.target);
 }
 function onKey(e) {
+  if (e.key === 'Enter' && pendingNext && !$('#q').value.trim()) { e.preventDefault(); goNext(); return; }
   if (e.key !== 'Enter' || G.state !== 'run' || !$('#q').value.trim()) return;
   G.impl.enter?.($('#q').value);
 }
@@ -195,11 +214,14 @@ export function initGame(home) {
   $('#go').onclick = () => G.state === 'run' ? pause() : start();
   $('#skip').onclick = () => { if (G.state === 'run' && G.impl.skip) { G.impl.skip(); if (G.impl.input) $('#q').focus(); } };
   $('#give').onclick = () => finish('gaveup');
+  $('#next').onclick = goNext;
   $('#reset').onclick = newGame;
   $('#sum').onclick = e => { if (e.target.id === 'sum') closeSum(); };
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeSum();
-    else if (G.state === 'run' && !$('#game').hidden && !$('#sum').classList.contains('on') && e.target.tagName !== 'INPUT') G.impl.key?.(e);
+    else if (G.state === 'run' && !$('#game').hidden && !$('#sum').classList.contains('on') && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'BUTTON') {
+      if (e.key === 'Enter' && pendingNext) { e.preventDefault(); goNext(); } else G.impl.key?.(e);
+    }
   });
   const toggles = {
     showMap: () => { $('#mapwrap').hidden = !$('#showMap').checked || !mapOn; },

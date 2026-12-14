@@ -1,5 +1,5 @@
 // Continent sorter: a country appears, pick its continent. 60 seconds.
-import { G, $, CONTS, esc, name, flag, shuffle } from '../state.js';
+import { G, $, CONTS, esc, name, flag, shuffle, store } from '../state.js';
 import { ctxRef } from './ctx.js';
 
 const ctx = () => ctxRef.ctx;
@@ -33,8 +33,8 @@ function drawLog() {
 
 const game = {
   map: false, title: 'Continent sorter', input: false, autoStart: false, pausable: false, rate: true,
-  intro: 'Press Start: put each country on its continent. Click or press 1–6. 60 seconds.',
-  limit: () => 60,
+  limit: () => store.get('sorterSecs', 60),
+  time: { label: 'Time', options: [[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes']], get: () => store.get('sorterSecs', 60), set: v => store.set('sorterSecs', +v) },
   score: () => `<b>${G.found.size}</b> right`,
   bestText: b => `${b.v} right`,
   setup() { queue = []; cur = null; wrong = 0; log = []; drawLog(); },
@@ -43,7 +43,7 @@ const game = {
   end() { cur = null; ctx().prompt(''); },
   result() {
     const n = G.found.size, acc = n + wrong ? Math.round(100 * n / (n + wrong)) : 0;
-    return { v: n, n: 0, frac: Math.min(1, n / 40), headline: `${n} sorted in 60 seconds (${acc}% right)`, title: 'Time’s up!',
+    return { v: n, n: 0, frac: Math.min(1, n / 40), headline: `${n} sorted in ${store.get('sorterSecs', 60)} seconds (${acc}% right)`, title: 'Time’s up!',
       rank: n >= 40 ? 'Globe sorter' : n >= 25 ? 'Continental' : n >= 12 ? 'Map reader' : 'Getting there',
       stats: [[String(n), 'Right'], [String(wrong), 'Wrong'], [acc + '%', 'Accuracy']] };
   },

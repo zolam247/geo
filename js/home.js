@@ -33,15 +33,14 @@ export const INFO = {
   rcap: ['Reverse capitals', 'You see a capital. Type the country it belongs to.'],
   flag: ['Flags', 'A flag appears. Type the country it belongs to.'],
   daily: ['Daily mystery', 'One hidden country a day. Six guesses, with distance and direction hints.'],
-  borders: ['Borders', 'Name every land neighbour of the highlighted country. 10 rounds.'],
+  borders: ['Borders', 'Name every land neighbour of the highlighted country. 10 rounds, no clock.'],
   hl: ['Higher or lower', 'Which has more people, or more land? Keep the streak alive.'],
   chain: ['Country chain', 'Each country starts with the last letter of the one before.'],
-  speed: ['Speed run', '60 seconds of mixed flags and capitals.'],
+  speed: ['Speed run', 'Race the clock on flags, capitals or outlines — your choice of mix and time.'],
   shapes: ['Outline quiz', 'Name each country from its shape alone.'],
-  sorter: ['Continent sorter', 'Put as many countries as you can on the right continent in 60 seconds.'],
+  sorter: ['Continent sorter', 'Put as many countries as you can on the right continent before time runs out.'],
   locate: ['Pin it', 'Click where each country is. The closer you get, the more points.'],
-  memory: ['Flag memory', 'Turn over cards and match each flag with its country.'],
-  language: ['Language quiz', 'Name a country where each language is official.'],
+  language: ['Language quiz', 'Name a country where each language is official. Smaller countries score more.'],
   explore: ['Explore the map', 'No score, no clock: every country labelled, with fact cards.'],
   popguess: ['Population guess', 'Slide to how many people live in each country. Closer scores more.'],
   road: ['Road trip', 'Connect two countries through the neighbours in between.'],
@@ -53,7 +52,6 @@ const scoreText = (m, b) => {
   if (m === 'speed') return `${b.v} correct`;
   if (m === 'road' || m === 'locate' || m === 'popguess') return `${b.v.toLocaleString('en')} pts`;
   if (m === 'sorter') return `${b.v} right`;
-  if (m === 'memory') return `${Math.max(0, 100 - b.v)} moves`;
   return `${b.v}/${b.n}`;
 };
 
@@ -101,10 +99,6 @@ export function renderHome() {
   $('#modes').innerHTML = [...CLASSIC, 'explore'].map(card).join('');
   $('#games').innerHTML = EXTRA.map(card).join('');
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
-  $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}">${esc(r === 'World' ? 'Whole world' : r)}</button>`).join('');
-  $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}">${m ? m + ' min' : 'Stopwatch'}</button>`).join('');
-  $('#regionNote').textContent = 'The daily mystery is always worldwide.';
-  $('#timerNote').textContent = 'Used by the map quizzes, Borders and Outline quiz; the other games have their own clock.';
   void { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', memory: 'No clock — fewest moves wins.', explore: 'No clock, no score.', popguess: 'No clock — 10 guesses.', language: '20 seconds per language.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;

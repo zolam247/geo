@@ -30,18 +30,17 @@ function choose(side) {
   if (right) {
     streak++; G.streak = streak; G.bestStreak = streak; G.found.add(pickC.id); ctx().good(); ctx().stats();
     ctx().say(`✓ ${name(pickC)}: ${fmtVal(pickC)} vs ${fmtVal(other)}`);
-    wait = setTimeout(() => { if (G.impl === game && G.state === 'run') newPair(true); }, 1400);
+    ctx().waitNext(() => newPair(true));
   } else {
     G.missed.add(pickC.id); ctx().shake();
     ctx().say(`✗ ${name(other)} has ${fmtVal(other)}; ${name(pickC)} has ${fmtVal(pickC)}.`);
-    wait = setTimeout(() => ctx().finish('wrong'), 1600);
+    ctx().waitNext(() => ctx().finish('wrong'), 'See results →');
   }
 }
 
 const game = {
   map: false, // not needed to play
-  title: 'Higher or lower', input: false, autoStart: false, pausable: false, streak: false, timed: false,
-  intro: 'Press Start, then pick the country with more people or more land. One wrong answer ends the run.',
+  title: 'Higher or lower', noClock: true, input: false, autoStart: false, pausable: false, streak: false, timed: false,
   score: () => `<b>${streak}</b> in a row`,
   bestText: b => `${b.v} in a row`,
   globeTotal: () => streak + 1,

@@ -50,7 +50,7 @@ function drawLog() {
 }
 
 const game = {
-  map: 'reveal', // appears once a guess links up with the start or the finish
+  map: true, outline: true, // only the start, the finish and your guesses are drawn
   title: 'Road trip', placeholder: 'Type a country in between…', input: true, autoStart: true, pausable: false, streak: false,
   score: () => `<b>${guessed.length}</b> / ${limit} guesses`,
   bestText: b => `${b.v} pts`,
@@ -60,16 +60,16 @@ const game = {
     if (!choose()) { ctx().prompt('<span>No two connected countries here — pick another region.</span>'); G.state = 'done'; return; }
     limit = D - 1 + 4; show(); drawLog();
   },
-  focus() { if (A) ctx().map.fit(G.state === 'done' ? path : [...linked], 8); else ctx().map.fit(); },
+  focus() { if (A) ctx().map.fit(G.state === 'done' ? [...path, ...guessed] : [A.id, B.id, ...guessed], 6); else ctx().map.fit(); },
   cls(id) {
     if (!A) return null;
     if (id === A.id || id === B.id) return 'end';
-    if (guessed.includes(id) && (linked.has(id) || G.state === 'done')) return onShortest(id) ? 'ok' : near(id) ? 'warm' : 'miss';
+    if (guessed.includes(id)) return onShortest(id) ? 'ok' : near(id) ? 'warm' : 'miss';
     if (G.state === 'done' && path.includes(id)) return 'route';
-    return 'np';
+    return 'hide';
   },
   known: id => A && (id === A.id || id === B.id || guessed.includes(id) || (G.state === 'done' && path.includes(id))),
-  labels: () => A ? [A.id, B.id, ...guessed.filter(id => linked.has(id) || G.state === 'done'), ...(G.state === 'done' ? path : [])] : [],
+  labels: () => A ? [A.id, B.id, ...guessed, ...(G.state === 'done' ? path : [])] : [],
   input(v, raw, el) {
     const c = G.lookup[v]; if (!c) return;
     if (c === A || c === B) { ctx().say(`${name(c)} is where you start or finish.`); return; }
@@ -77,14 +77,14 @@ const game = {
     el.value = ''; guessed.push(c.id);
     if (onShortest(c.id)) { G.found.add(c.id); ctx().good(); ctx().say(`✓ ${name(c)} is on a shortest route.`); }
     else { G.missed.add(c.id); ctx().shake(); ctx().say(near(c.id) ? `${name(c)} is close, but not on a shortest route.` : `${name(c)} is off course.`); }
-    const before = linked.size; linked = linkedSet();
-    if (linked.has(c.id)) { if (before <= 2) ctx().showMap(true); ctx().say(`🗺️ ${name(c)} connects — it’s on the map.`); }
-    ctx().map.paint(); ctx().map.pop(c.id); show(); drawLog(); ctx().stats();
+    linked = linkedSet();
+    if (linked.has(c.id) && guessed.length > 1) ctx().say(`🗺️ ${name(c)} joins your route.`);
+    ctx().map.paint(); ctx().map.pop(c.id); game.focus(); show(); drawLog(); ctx().stats();
     if (connected()) { won = true; ctx().finish('won'); }
     else if (guessed.length >= limit) ctx().finish('lost');
   },
   enter() { ctx().say('No match — check the spelling.'); ctx().shake(); },
-  end() { if (A) { path = onePath(); drawLog(); ctx().showMap(true); } },
+  end() { if (A) { path = onePath(); drawLog(); ctx().map.paint(); game.focus(); } },
   result() {
     const used = guessed.length, par = D - 1, extra = used - par;
     const pts = won ? Math.max(10, 100 - extra * 15) : 0;

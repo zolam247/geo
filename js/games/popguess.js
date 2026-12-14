@@ -28,7 +28,7 @@ function lock() {
   ctx().say(`${name(cur)}: ${num(cur.pop)} people — you said ${num(g)}. +${p}`);
   $('#pgGo').disabled = true; $('#pgOut').innerHTML = `${esc(num(g))} <small>→ actual ${esc(num(cur.pop))}</small>`;
   drawLog(); ctx().stats();
-  wait = setTimeout(() => { if (G.impl === game && G.state === 'run') next(); }, 2200);
+  ctx().waitNext(next, i + 1 >= ROUNDS ? 'See results →' : 'Next country →');
 }
 function next() { clearTimeout(wait); i++; cur = list[i] || null; answered = false; if (!cur) { ctx().finish('done'); return; } show(); }
 function drawLog() {
@@ -38,12 +38,11 @@ function drawLog() {
 }
 
 const game = {
-  map: false, title: 'Population guess', input: false, autoStart: false, pausable: false, streak: false,
-  intro: 'Press Start: slide to how many people live in each country. 10 rounds.',
+  map: false, noClock: true, title: 'Population guess', input: false, autoStart: false, pausable: false, streak: false,
   score: () => `<b>${total.toLocaleString('en')}</b> pts`,
   bestText: b => `${b.v.toLocaleString('en')} pts`,
   globeTotal: () => ROUNDS,
-  key(e) { if (e.key === 'Enter') lock(); },
+  key(e) { if (e.key === 'Enter' && !answered) lock(); },
   setup() { clearTimeout(wait); list = shuffle(G.pool.filter(c => c.pop)).slice(0, ROUNDS); i = -1; cur = null; total = 0; log = []; answered = false; drawLog(); },
   start() { next(); },
   end() { clearTimeout(wait); cur = null; ctx().prompt(''); },

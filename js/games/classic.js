@@ -57,6 +57,7 @@ function make(mode, o) {
   return {
     title: o.title, quietTip: !!o.quiet, placeholder: o.ph, input: mode !== 'click', skipBtn: queued, autoStart: !queued, rate: true, revealAll: true,
     limit: () => G.timer * 60,
+    time: timePick,
     setup(ctx) { queue = []; cur = null; buildList(ctx); counts(); },
     start(ctx) { if (queued) { queue = shuffle(G.pool); next(ctx); } },
     drawCell,
@@ -94,6 +95,8 @@ function make(mode, o) {
     },
   };
 }
+import { TIMERS, saveSettings } from '../state.js';
+export const timePick = { label: 'Time', options: TIMERS.map(m => [m, m ? m + ' min' : 'No limit']), get: () => G.timer, set: v => { G.timer = +v; saveSettings(); } };
 function fmtTime() { const s = Math.round(G.elapsed); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 
 // ctx is shared and set once; each game object reads it through `o.ctx`

@@ -14,20 +14,14 @@
   <div class="hero-text">
    <p class="kicker">Geography games</p>
    <h1>Name every country</h1>
-   <p class="lede">197 countries. One planet. Seventeen ways to find out how well you know it.</p>
+   <p class="lede">197 countries. One planet. Sixteen ways to find out how well you know it.</p>
    <div class="herobtns"><button id="play" class="cta">Play</button><button id="playDaily" class="ghost">Today’s mystery →</button></div>
    <div id="heroStats" class="hstrip"></div>
   </div>
   <div class="globe-box"><canvas id="globe" aria-label="Globe showing your last results"></canvas><p id="globeCap"></p></div>
  </section>
  <section class="wrap setup">
-  <h2>Pick a game</h2>
-  <p class="note sub">Click any game to start it. Region and timer apply to the games that use them.</p>
-  <div class="pick top">
-   <div><h3>Region</h3><div id="regions" class="chips"></div><p id="regionNote" class="note"></p></div>
-   <div><h3>Timer</h3><div id="timers" class="chips"></div><p id="timerNote" class="note"></p></div>
-  </div>
-  <h2 class="gap">Map quizzes</h2>
+  <h2>Map quizzes</h2>
   <div id="modes" class="modes six"></div>
   <h2 class="gap">More games</h2>
   <div id="games" class="modes four"></div>
@@ -66,9 +60,11 @@
     <button id="go" class="primary">Start</button>
     <button id="skip">Skip</button>
     <button id="give">Give up</button>
+    <button id="next" class="primary" hidden>Next →</button>
     <button id="reset">Reset</button>
    </div>
    <div class="row toggles">
+    <span id="gopts"></span>
     <label id="mapToggle"><input type="checkbox" id="showMap" checked> <span>Map</span></label>
     <label><input type="checkbox" id="showList" checked> <span>List</span></label>
     <label id="labelsToggle"><input type="checkbox" id="labels" checked> <span>Labels</span></label>

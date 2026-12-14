@@ -23,8 +23,7 @@ function next() {
 }
 
 const game = {
-  title: 'Pin it', quietTip: true, input: false, autoStart: false, pausable: false, streak: false, revealAll: false, allDots: true,
-  intro: 'Press Start, then click where each country is. 10 rounds, one click each.',
+  title: 'Pin it', noClock: true, quietTip: true, input: false, autoStart: false, pausable: false, streak: false, revealAll: false, allDots: true,
   score: () => `<b>${total.toLocaleString('en')}</b> pts`,
   bestText: b => `${b.v.toLocaleString('en')} pts`,
   globeTotal: () => ROUNDS,
@@ -46,7 +45,7 @@ const game = {
     ctx().say(c === cur ? `🎯 Bullseye! +${p}` : `That’s ${name(c)}, ${Math.round(d).toLocaleString('en')} km away. +${p}`);
     if (c === cur) ctx().good(); else ctx().shake();
     ctx().map.paint(); ctx().map.fit([cur.id, c.id], 6); drawLog(); ctx().stats();
-    i++; wait = setTimeout(() => { if (G.impl === game && G.state === 'run') next(); }, 1800);
+    i++; ctx().waitNext(next, i >= ROUNDS ? 'See results →' : 'Next country →');
   },
   end() { clearTimeout(wait); },
   result() {

@@ -327,3 +327,31 @@ button.chip{cursor:pointer;color:inherit}
 .mlist{margin-top:18px}.mlist summary{font-weight:600;color:var(--ink);font-size:16px;min-height:40px;display:flex;align-items:center;cursor:pointer}
 .setup .note.sub{margin:6px 0 0}
 .pick.top{margin:16px 0 8px;padding:16px 20px;border-radius:18px;background:rgba(120,150,255,.05);border:1px solid var(--line)}
+/* road trip: everything but the start, finish and guesses is hidden */
+#map .hide{fill:none;stroke:none;pointer-events:none}
+#map circle.hide{display:none}
+/* game bar options */
+#gopts{display:contents}
+.tsel{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.tsel select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(4,8,24,.7);padding:0 10px;font-size:15px}
+.optgroup{display:flex;flex-wrap:wrap;gap:4px 14px}
+#next{min-width:150px}
+/* outline quiz */
+#prompt.shape{display:none;gap:24px;align-items:center}#prompt.shape.on{display:flex}
+.shapebox{flex:none;display:grid;place-items:center;padding:10px;border-radius:16px;background:rgba(4,8,24,.6)}
+#prompt .sil.huge{width:320px;height:240px}#prompt .sil.huge path{fill:var(--amber);filter:drop-shadow(0 0 10px rgba(255,200,87,.6))}
+.shapeside{display:grid;gap:10px;align-content:start;flex:1}.shapeside .q{font-size:22px}
+.hints{margin:0;padding-left:20px;display:grid;gap:6px;font-size:17px;font-weight:400}.hints b{color:var(--amber)}
+#hintBtn{justify-self:start}
+.shp img{height:12px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.shp .mini{width:100px;height:75px}
+small.pts{font-size:11px;color:var(--amber);font-weight:700}
+@media(max-width:700px){#prompt.shape{flex-direction:column}#prompt .sil.huge{width:260px;height:195px}}
+.shp.empty{border-style:dashed;opacity:.5}.shp.empty i{font-style:normal;display:grid;place-items:center;width:100px;height:75px;font-size:28px;color:var(--mute)}
+.oplabel{font-size:14px;color:var(--mute);align-self:center}
+.optgroup label{display:flex;align-items:center;gap:6px;min-height:40px;font-size:14px;color:var(--mute);cursor:pointer}
+.optgroup input{width:18px;height:18px;accent-color:var(--cyan)}
+/* the daily mystery is the featured card: two columns wide, so the grid rows stay full */
+.modes.four .mode[data-mode=daily]{grid-column:span 2;background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(94,231,255,.06));border-color:rgba(255,200,87,.45)}
+.modes.four .mode[data-mode=daily] svg{stroke:var(--amber)}
+@media(max-width:600px){.modes.four .mode[data-mode=daily]{grid-column:1/-1}}

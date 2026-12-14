@@ -13,7 +13,7 @@ function show() {
   ctx().prompt(`${f ? `<img src="${f}" alt="">` : ''}<span>Name every neighbour of <em>${esc(name(target))}</em><small>Round ${i + 1} of ${rounds.length} · ${got.size} / ${nb.length} found</small></span>`);
 }
 function drawLog() {
-  const rows = [...log, ...(target ? [{ id: target.id, total: nb.length, got: [...got], open: true }] : [])].reverse();
+  const rows = [...log, ...(target ? [{ id: target.id, total: nb.length, got: [...got], open: !roundDone }] : [])].reverse();
   ctx().list.innerHTML = `<h2>Rounds <small>${G.found.size} / ${possible()} neighbours</small></h2>` + rows.map(r => {
     const c = G.byId[r.id], all = c.nb;
     return `<div class="round"><b>${esc(name(c))} <small>${r.got.length}/${r.total}</small></b><div class="chips">${all.map(id => {
@@ -27,8 +27,16 @@ function closeRound() {
   for (const id of nb) if (!got.has(id)) G.missed.add(id);
   log.push({ id: target.id, total: nb.length, got: [...got] });
 }
+// round over: show every neighbour on the map, then wait for the player
+let roundDone = false;
+function finishRound() {
+  roundDone = true; for (const id of nb) if (!got.has(id)) G.missed.add(id);
+  ctx().map.paint(); drawLogDone(); $('#skip').disabled = true;
+  ctx().waitNext(() => { closeRound(); next(); }, i + 1 >= rounds.length ? 'See results →' : 'Next country →');
+}
+function drawLogDone() { const keep = target; drawLog(); }
 function next() {
-  clearTimeout(timer);
+  clearTimeout(timer); roundDone = false; $('#skip').disabled = false;
   i++; target = rounds[i] || null; got = new Set(); nb = target ? target.nb.slice() : [];
   $('#q').value = '';
   show(); drawLog(); ctx().map.paint(); ctx().stats();
@@ -39,10 +47,9 @@ function next() {
 const game = {
   map: false, // not needed to play
   title: 'Borders quiz', placeholder: 'Type a neighbouring country…', input: true, skip: true, skipLabel: 'Next country', autoStart: false,
-  limit: () => G.timer * 60, revealAll: false,
+  noClock: true, revealAll: false,
   score: () => `<b>${G.found.size}</b> / ${possible()}`,
   globeTotal: () => possible(),
-  intro: 'Press Start: a country lights up and you name all its land neighbours. 10 rounds.',
   setup() {
     rounds = shuffle(G.pool.filter(c => c.nb.length >= 2)).slice(0, ROUNDS);
     i = -1; target = null; nb = []; got = new Set(); log = []; clearTimeout(timer);
@@ -53,25 +60,25 @@ const game = {
   cls(id) {
     if (!target) return null;
     if (id === target.id) return 'cur';
-    if (nb.includes(id)) return got.has(id) ? 'ok' : G.state === 'done' ? 'miss' : 'pl';
+    if (nb.includes(id)) return got.has(id) ? 'ok' : (G.state === 'done' || roundDone) ? 'miss' : 'pl';
     return 'np';
   },
   known: id => target && (id === target.id || got.has(id) || (G.state === 'done' && nb.includes(id))),
-  labels: () => target ? [target.id, ...got, ...(G.state === 'done' ? nb : [])] : [],
+  labels: () => target ? [target.id, ...got, ...(G.state === 'done' || roundDone ? nb : [])] : [],
   input(v, raw, el) {
-    const c = G.lookup[v]; if (!c || !target) return;
+    const c = G.lookup[v]; if (!c || !target || roundDone) return;
     if (!nb.includes(c.id)) return; // may still be typing a longer name
     if (got.has(c.id)) { ctx().say(`${name(c)} is already found.`); return; }
     el.value = ''; got.add(c.id); ctx().hit(c); show(); drawLog();
     ctx().say(`✓ ${name(c)}`);
-    if (got.size === nb.length) { ctx().say(`All ${nb.length} neighbours of ${name(target)}!`); closeRound(); target = null; timer = setTimeout(() => { if (G.impl === game && G.state === 'run') next(); }, 900); }
+    if (got.size === nb.length) { ctx().say(`All ${nb.length} neighbours of ${name(target)}!`); finishRound(); }
   },
   enter(raw) {
     if (!target) return;
     const c = G.lookup[normLocal(raw)];
     ctx().say(c ? `${name(c)} doesn’t share a land border with ${name(target)}.` : 'No match — check the spelling.'); ctx().shake();
   },
-  skip() { if (!target) return; ctx().say(`Missed: ${nb.filter(id => !got.has(id)).map(id => name(G.byId[id])).join(', ') || 'none'}`); closeRound(); target = null; next(); },
+  skip() { if (!target || roundDone) return; ctx().say(`Missed: ${nb.filter(id => !got.has(id)).map(id => name(G.byId[id])).join(', ') || 'none'}`); finishRound(); },
   end() { clearTimeout(timer); if (target) { closeRound(); } drawLog(); },
   result(why) {
     const n = possible(), f = G.found.size;

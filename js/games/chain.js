@@ -1,15 +1,15 @@
 // Country chain: each country must start with the last letter of the one before.
-import { G, $, esc, name, firstLetter, lastLetter } from '../state.js';
+import { G, $, esc, name, firstLetter, lastLetter, store } from '../state.js';
 import { ctxRef } from './ctx.js';
 
-const TURN = 20; // seconds per link
+const turn = () => store.get('chainSecs', 20); // seconds per link
 const ctx = () => ctxRef.ctx;
 let chain = [], need = null, turnStart = 0;
 const left = () => G.pool.filter(c => !chain.includes(c.id) && (!need || firstLetter(c) === need));
 
 function show() {
   ctx().prompt(need ? `<div class="letter">${need.toUpperCase()}</div><span>Name a country starting with <em>${need.toUpperCase()}</em><small>${left().length} unused countries start with this letter</small></span>`
-    : `<span>Name any country to start the chain<small>Then each country must start with the last letter of the one before — ${TURN} seconds per link.</small></span>`);
+    : `<span>Name any country to start the chain<small>Then each country must start with the last letter of the one before — ${turn()} seconds per link.</small></span>`);
 }
 function drawChain() {
   ctx().list.innerHTML = `<h2>Your chain <small>${chain.length} ${chain.length === 1 ? 'country' : 'countries'}</small></h2><div class="chain">${chain.map((id, k) => {
@@ -21,10 +21,11 @@ function drawChain() {
 const game = {
   map: false, // not needed to play
   title: 'Country chain', placeholder: 'Type a country…', input: true, autoStart: true, pausable: false, streak: false,
+  time: { label: 'Per link', options: [[10, '10 seconds'], [20, '20 seconds'], [30, '30 seconds'], [60, '1 minute']], get: () => turn(), set: v => store.set('chainSecs', +v) },
   score: () => `<b>${chain.length}</b> linked`,
   bestText: b => `${b.v} linked`,
-  clock(s) { if (G.state !== 'run') return { text: TURN + 's' }; const r = Math.max(0, TURN - (s - turnStart)); return { text: Math.ceil(r) + 's', low: r <= 5 }; },
-  tick(s) { if (s - turnStart >= TURN) ctx().finish('timeup'); },
+  clock(s) { if (G.state !== 'run') return { text: turn() + 's' }; const r = Math.max(0, turn() - (s - turnStart)); return { text: Math.ceil(r) + 's', low: r <= 5 }; },
+  tick(s) { if (s - turnStart >= turn()) ctx().finish('timeup'); },
   globeTotal: () => chain.length,
   setup() { chain = []; need = null; turnStart = 0; show(); drawChain(); },
   start() { turnStart = ctx().now(); },
