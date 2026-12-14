@@ -9,23 +9,31 @@
 <canvas id="stars" aria-hidden="true"></canvas>
 
 <main id="home" class="screen">
- <div class="wrap topbar"><button id="profileBtn" class="ghost">👤 Profile</button><button id="accountBtn" class="ghost" hidden>Sign in</button></div>
- <section class="hero wrap">
-  <div class="hero-text">
-   <p class="kicker">Geography games</p>
-   <h1>Name every country</h1>
-   <p class="lede">197 countries. One planet. Seventeen ways to find out how well you know it.</p>
-   <div class="herobtns"><button id="play" class="cta">Play</button><button id="playDaily" class="ghost">Today’s mystery →</button></div>
-   <div id="heroStats" class="hstrip"></div>
+ <nav class="topnav" aria-label="Main">
+  <div class="wrap navin">
+   <button class="brand" data-nav="top" aria-label="Name every country, top of page"><span class="dot"></span><span class="bname">Name every country</span></button>
+   <div class="navlinks"><button data-nav="games">Games</button><button data-nav="daily">Daily</button><button data-nav="board">Leaderboard</button><button id="profileBtn">Profile</button></div>
+   <button id="accountBtn" class="pill" hidden>Sign in</button>
   </div>
-  <div class="globe-box"><canvas id="globe" aria-label="Globe showing your last results"></canvas><p id="globeCap"></p></div>
+ </nav>
+ <section class="hero wrap" id="top">
+  <div class="globe-box"><canvas id="globe" aria-label="Globe showing your last results"></canvas></div>
+  <div class="hero-text">
+   <h1>Name every country</h1>
+   <p class="lede" id="heroLine">197 countries. Seventeen games.</p>
+   <div class="herobtns"><button id="play" class="cta">Play</button><button id="playDaily" class="ghost">Today’s mystery →</button></div>
+   <p id="globeCap"></p>
+  </div>
+  <div id="heroStats" class="hstrip"></div>
  </section>
- <section class="wrap setup">
-  <h2>Map quizzes</h2>
-  <div id="modes" class="modes six"></div>
-  <h2 class="gap">More games</h2>
+ <section class="wrap"><button id="weekly" class="weekly"></button></section>
+ <section class="wrap setup" id="gamesSec">
+  <div class="gamebar">
+   <div class="tabs2" role="tablist" aria-label="Game categories" id="cats"></div>
+   <input id="gsearch" type="search" placeholder="Search games…" aria-label="Search games" autocomplete="off">
+  </div>
   <div id="games" class="modes four"></div>
-
+  <p id="noGames" class="note" hidden>No games match your search.</p>
  </section>
  <section class="wrap panels" id="onlinePanels" hidden>
   <div id="mp" class="panel"></div>

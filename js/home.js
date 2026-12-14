@@ -101,8 +101,9 @@ function countryOfDay() {
 export function renderHome() {
   heroStats(); countryOfDay();
   $('#play').textContent = `Play ${INFO[G.mode][0]}`;
-  $('#modes').innerHTML = [...CLASSIC, 'explore'].map(card).join('');
-  $('#games').innerHTML = EXTRA.map(card).join('');
+  renderGames(); renderWeekly();
+  const pr = progressOf();
+  $('#heroLine').textContent = `197 countries. ${[...CLASSIC, 'explore', ...EXTRA].length} ways to find out how well you know them.`;
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
@@ -117,8 +118,16 @@ export function renderLeaderboard() {
 }
 
 export function initHome(onPlay) {
+  $('#gsearch').addEventListener('input', renderGames);
   $('#home').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.cat) { cat = b.dataset.cat; store.set('homeCat', cat); renderGames(); return; }
+    if (b.dataset.nav) {
+      const n = b.dataset.nav;
+      if (n === 'daily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
+      const t = { top: '#top', games: '#gamesSec', board: '#board' }[n]; $(t)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+    }
+    if (b.id === 'weekly') { const w = weekly(); G.mode = w.mode; G.region = w.region; if (w.timer != null) G.timer = w.timer; saveSettings(); onPlay(); return; }
     if (b.id === 'play') { onPlay(); return; }
     if (b.id === 'playDaily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
     let sel;
@@ -158,4 +167,48 @@ export async function renderOnline(handlers) {
   if ($('#mpSign')) $('#mpSign').onclick = () => openAccount('in');
   if ($('#mkRoom')) $('#mkRoom').onclick = handlers.create;
   if ($('#joinForm')) $('#joinForm').onsubmit = e => { e.preventDefault(); const c = new FormData(e.target).get('code').trim(); if (c.length >= 4) handlers.join(c); };
+}
+
+/* ---------- game tabs, search and the weekly challenge ---------- */
+const CATS = [
+  ['all', 'All games', null],
+  ['map', 'Map', ['type', 'click', 'explore', 'locate', 'borders', 'road']],
+  ['flags', 'Flags and capitals', ['flag', 'cap', 'rcap', 'language']],
+  ['daily', 'Daily', ['daily']],
+  ['puzzles', 'Puzzles', ['shapes', 'draw', 'hl', 'popguess', 'chain']],
+  ['speed', 'Speed', ['speed', 'sorter']],
+];
+let cat = store.get('homeCat', 'all');
+function renderGames() {
+  if (!CATS.some(([k]) => k === cat)) cat = 'all';
+  $('#cats').innerHTML = CATS.map(([k, l]) => `<button role="tab" data-cat="${k}" aria-selected="${k === cat}">${esc(l)}</button>`).join('');
+  const all = ['daily', ...CLASSIC, 'explore', ...EXTRA.filter(m => m !== 'daily')];
+  const inCat = CATS.find(([k]) => k === cat)[2];
+  const q = ($('#gsearch').value || '').trim().toLowerCase();
+  const shown = all.filter(m => (!inCat || inCat.includes(m)) && (!q || (INFO[m][0] + ' ' + INFO[m][1]).toLowerCase().includes(q)));
+  $('#games').innerHTML = shown.map(card).join('');
+  $('#noGames').hidden = shown.length > 0;
+}
+// One featured game a week, the same for everyone; it changes every Monday.
+const WEEKLY = [
+  { mode: 'flag', region: 'Africa', timer: 0, title: 'Flags of Africa' },
+  { mode: 'cap', region: 'Europe', timer: 0, title: 'Capitals of Europe' },
+  { mode: 'shapes', region: 'Asia', timer: 0, title: 'Outlines of Asia' },
+  { mode: 'locate', region: 'South America', title: 'Pin South America' },
+  { mode: 'type', region: 'World', timer: 15, title: 'The whole world in 15 minutes' },
+  { mode: 'click', region: 'Oceania', timer: 0, title: 'Find Oceania on the map' },
+  { mode: 'borders', region: 'Europe', title: 'European borders' },
+  { mode: 'rcap', region: 'North America', timer: 0, title: 'Reverse capitals of North America' },
+  { mode: 'draw', region: 'World', title: 'Draw the world' },
+  { mode: 'popguess', region: 'Asia', title: 'How many live in Asia?' },
+  { mode: 'flag', region: 'World', timer: 10, title: 'World flags in 10 minutes' },
+  { mode: 'speed', region: 'Europe', title: 'Speed run: Europe' },
+];
+function weekStart(d = new Date()) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+export function weekly() { const w = Math.floor(weekStart().getTime() / 6048e5); return WEEKLY[((w % WEEKLY.length) + WEEKLY.length) % WEEKLY.length]; }
+function renderWeekly() {
+  const w = weekly(), ends = new Date(weekStart().getTime() + 6 * 864e5);
+  const b = store.get('best', {})[boardKey(w.mode, w.region, w.timer ?? G.timer)];
+  $('#weekly').innerHTML = `<span class="wkicon" aria-hidden="true">🏆</span><span class="wktext"><small>Weekly challenge · ends ${ends.toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' })}</small><b>${esc(w.title)}</b></span>
+    <span class="wkbest">${b ? 'Your best: ' + esc(scoreText(w.mode, b)) : 'Not played yet'}</span><span class="wkgo">Play →</span>`;
 }
