@@ -23,7 +23,7 @@ const onlineHandlers = {
   join: code => joinRoom(code, () => { stopSpin(); show('room'); }),
 };
 function refreshHome() { renderHome(); renderOnline(onlineHandlers); }
-function goHome() { pauseIfRunning(); if (G.mode === 'explore') G.mode = 'type'; show('home'); refreshHome(); startSpin(); }
+function goHome() { pauseIfRunning(); show('home'); refreshHome(); startSpin(); }
 function play() {
   stopSpin(); show('game'); newGame();
   if (!mapStarted) {

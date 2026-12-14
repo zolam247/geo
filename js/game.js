@@ -16,9 +16,12 @@ import shapes from './games/shapes.js';
 import sorter from './games/sorter.js';
 import locate from './games/locate.js';
 import explore from './games/explore.js';
+import memory from './games/memory.js';
+import language from './games/language.js';
+import { blip, soundOn, setSound } from './sound.js';
 import { ctxRef } from './games/ctx.js';
 
-export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore };
+export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, memory, language };
 
 const list = $('#list');
 let goHome = () => {};
@@ -28,8 +31,8 @@ export const rankFor = frac => RANKS.find(([min]) => frac >= min)[1];
 /* ---------- helpers handed to every game ---------- */
 const now = () => G.state === 'run' ? G.elapsed + (performance.now() - G.t0) / 1000 : G.elapsed;
 const say = m => { $('#msg').textContent = m; };
-function shake() { const q = $('#q'); q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); }
-function good() { const q = $('#q'); q.classList.add('hit'); setTimeout(() => q.classList.remove('hit'), 400); }
+function shake() { blip('bad'); const q = $('#q'); q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); }
+function good() { blip('good'); const q = $('#q'); q.classList.add('hit'); setTimeout(() => q.classList.remove('hit'), 400); }
 // Games set impl.map: true (always), false (never) or 'reveal' (hidden until the game calls showMap).
 let mapOn = true;
 function showMap(on) { mapOn = on; $('#mapwrap').hidden = !mapOn || !$('#showMap').checked; if (on) { ctx.map.paint(); G.impl.focus ? G.impl.focus() : ctx.map.fit(); } }
@@ -91,7 +94,8 @@ export function newGame() {
   $('#title').textContent = impl.title;
   mapOn = impl.map !== false && impl.map !== 'reveal';
   $('#mapwrap').hidden = !mapOn || !$('#showMap').checked;
-  $('#mapToggle').hidden = impl.map === false;
+  $('#mapToggle').hidden = $('#labelsToggle').hidden = impl.map === false;
+  $('#hintsToggle').hidden = G.mode !== 'type';
   list.innerHTML = '';
   say('');
   impl.setup(ctx);
@@ -133,7 +137,7 @@ export function finish(why) {
   showBest();
   say(res.title);
   const unlocked = checkAchievements(G.mode, G.region, res);
-  if (isBest || res.frac >= .5 || res.win) confetti(isBest ? 200 : 120);
+  if (isBest || res.frac >= .5 || res.win) { confetti(isBest ? 200 : 120); blip('win'); }
   summary(res, isBest, unlocked);
 }
 
@@ -191,6 +195,8 @@ export function initGame(home) {
     showMap: () => { $('#mapwrap').hidden = !$('#showMap').checked || !mapOn; },
     showList: () => { list.hidden = !$('#showList').checked; },
     labels: () => map.drawLabels(), hints: () => map.hideTip(),
+    sound: () => setSound($('#sound').checked),
   };
-  for (const [id, fn] of Object.entries(toggles)) { $('#' + id).onchange = () => { fn(); saveSettings(); }; fn(); }
+  $('#sound').checked = soundOn();
+  for (const [id, fn] of Object.entries(toggles)) { $('#' + id).onchange = () => { fn(); saveSettings(); }; if (id !== 'sound') fn(); }
 }

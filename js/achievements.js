@@ -23,6 +23,8 @@ export const ACHIEVEMENTS = [
   { id: 'shape', icon: '🧩', name: 'Shape shifter', desc: 'Name 50 countries from their outline in one game', test: (m, r, res) => m === 'shapes' && res.v >= 50 },
   { id: 'sorter', icon: '🗂️', name: 'Continental', desc: 'Sort 30 countries in one continent sorter game', test: (m, r, res) => m === 'sorter' && res.v >= 30 },
   { id: 'pin', icon: '📍', name: 'Bullseye', desc: 'Score 8,000 points at Pin it', test: (m, r, res) => m === 'locate' && res.v >= 8000 },
+  { id: 'memory', icon: '🧠', name: 'Photographic memory', desc: 'Match all 8 flag pairs in 12 moves or fewer', test: (m, r, res) => m === 'memory' && res.win && res.v >= 88 },
+  { id: 'poly', icon: '🗣️', name: 'Polyglot', desc: 'Get all 10 in a language quiz', test: (m, r, res) => m === 'language' && res.n && res.v === res.n },
   { id: 'mind', icon: '🔮', name: 'Mind reader', desc: 'Solve the daily mystery on the first guess', test: (m, r, res) => m === 'daily' && res.win && res.v === 6 },
   { id: 'devotee', icon: '📅', name: 'Daily devotee', desc: 'Play the daily mystery 7 days in a row', test: m => m === 'daily' && dailyStreak() >= 7 },
   { id: 'trotter', icon: '🗺️', name: 'Globetrotter', desc: 'Play every game at least once', test: () => MODES.every(x => history().some(h => h.m === x)) },

@@ -20,6 +20,9 @@ const I = {
   shapes: '<path d="M8 12l8-5 7 4 9-2 3 9-4 6 2 8-8 3-6-4-8 3-5-7 3-6z" stroke-dasharray="3 2"/>',
   sorter: '<rect x="4" y="6" width="14" height="12" rx="3"/><rect x="22" y="6" width="14" height="12" rx="3"/><rect x="4" y="22" width="14" height="12" rx="3"/><rect x="22" y="22" width="14" height="12" rx="3"/>',
   locate: '<path d="M20 36s-11-10-11-19a11 11 0 0 1 22 0c0 9-11 19-11 19z"/><circle cx="20" cy="17" r="4"/>',
+  memory: '<rect x="4" y="8" width="14" height="24" rx="3"/><rect x="22" y="8" width="14" height="24" rx="3"/><path d="M8 14h6M8 18h6"/><path d="M29 17v6"/>',
+  language: '<path d="M6 8h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H16l-7 6v-6H6a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/><path d="M10 15h14M10 20h9"/>',
+  explore: '<circle cx="18" cy="18" r="11"/><path d="M26 26l9 9M13 18h10M18 13v10"/>',
   road: '<circle cx="8" cy="31" r="3"/><circle cx="32" cy="9" r="3"/><path d="M10 29c6-6 2-10 8-14s8-2 12-4" stroke-dasharray="3 3"/>',
 };
 export const INFO = {
@@ -36,6 +39,9 @@ export const INFO = {
   shapes: ['Outline quiz', 'Name each country from its shape alone.'],
   sorter: ['Continent sorter', 'Put as many countries as you can on the right continent in 60 seconds.'],
   locate: ['Pin it', 'Click where each country is. The closer you get, the more points.'],
+  memory: ['Flag memory', 'Turn over cards and match each flag with its country.'],
+  language: ['Language quiz', 'Name a country where each language is official.'],
+  explore: ['Explore the map', 'No score, no clock: every country labelled, with fact cards.'],
   road: ['Road trip', 'Connect two countries through the neighbours in between.'],
 };
 const scoreText = (m, b) => {
@@ -45,12 +51,14 @@ const scoreText = (m, b) => {
   if (m === 'speed') return `${b.v} correct`;
   if (m === 'road' || m === 'locate') return `${b.v.toLocaleString('en')} pts`;
   if (m === 'sorter') return `${b.v} right`;
+  if (m === 'memory') return `${Math.max(0, 100 - b.v)} moves`;
   return `${b.v}/${b.n}`;
 };
 
 function card(m) {
   const b = getBest(m), [title, desc] = INFO[m];
   let extra = b ? `Best: <em>${esc(scoreText(m, b))}</em>${b.t && m !== 'hl' && m !== 'daily' ? ' · ' + fmt(b.t) : ''}` : 'No record yet';
+  if (m === 'explore') extra = 'Just for learning';
   if (m === 'daily') { const done = store.get('daily:' + today(), null); extra = (done && (done.won || done.guesses.length >= 6) ? 'Played today ✓' : 'New puzzle today') + ` · 🔥 ${dailyStreak()}`; }
   return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
     <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small></button>`;
@@ -88,12 +96,12 @@ function countryOfDay() {
 export function renderHome() {
   heroStats(); countryOfDay();
   $('#modes').innerHTML = CLASSIC.map(card).join('');
-  $('#games').innerHTML = EXTRA.map(card).join('');
+  $('#games').innerHTML = [...EXTRA, 'explore'].map(card).join('');
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
   $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}" ${reg ? '' : 'disabled'}>${esc(r === 'World' ? 'Whole world' : r)}</button>`).join('');
   $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}" ${tim ? '' : 'disabled'}>${m ? m + ' min' : 'Stopwatch'}</button>`).join('');
   $('#regionNote').textContent = reg ? '' : 'The daily mystery is the same for everyone, worldwide.';
-  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
+  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', memory: 'No clock — fewest moves wins.', explore: 'No clock, no score.', language: '20 seconds per language.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
   $('#play2').textContent = `Play ${INFO[G.mode][0]} →`;
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
@@ -112,7 +120,6 @@ export function initHome(onPlay) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.id === 'play' || b.id === 'play2') { onPlay(); return; }
     if (b.id === 'playDaily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
-    if (b.id === 'explore') { G.mode = 'explore'; G.region = 'World'; onPlay(); return; }
     let sel;
     if (b.dataset.mode) { G.mode = b.dataset.mode; sel = `[data-mode="${G.mode}"]`; }
     else if (b.dataset.region) { G.region = b.dataset.region; sel = `[data-region="${G.region}"]`; }
