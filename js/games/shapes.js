@@ -17,7 +17,7 @@ function show() {
   ctx().prompt(`<div class="shapebox">${svg || '<div class="sil huge wait">Loading shape…</div>'}</div>
     <div class="shapeside"><span class="q">Which country has this shape?</span><small>Shape ${G.found.size + G.missed.size + 1} of ${total}</small>
       <ol class="hints">${HINTS.slice(0, hints).map(h => `<li>${h(cur)}</li>`).join('')}</ol>
-      <button id="hintBtn" ${hints >= 3 ? 'disabled' : ''}>💡 Hint (${3 - hints} left)</button></div>`, 'shape');
+      <button id="hintBtn" ${hints >= 3 ? 'disabled' : ''}>◐ Hint (${3 - hints} left)</button></div>`, 'shape');
   $('#hintBtn').onclick = () => { if (hints < 3) { hints++; hintsUsed++; show(); $('#q').focus(); } };
   if (!svg) setTimeout(() => { if (G.impl === game && cur) show(); }, 400);
 }

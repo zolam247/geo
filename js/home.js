@@ -36,7 +36,7 @@ export const INFO = {
   rcap: ['Reverse capitals', 'You see a capital. Type the country it belongs to.'],
   flag: ['Flags', 'A flag appears. Type the country it belongs to.'],
   daily: ['Daily mystery', 'One hidden country a day. Three guesses, with distance and direction hints.'],
-  borders: ['Borders', 'Name every land neighbour of the highlighted country. 10 rounds, no clock.'],
+  borders: ['Borders', 'Name every land neighbour of today’s country. No clock.'],
   hl: ['Higher or lower', 'Which has more people, or more land? Keep the streak alive.'],
   chain: ['Country chain', 'Each country starts with the last letter of the one before.'],
   speed: ['Speed run', 'Race the clock on flags, capitals or outlines — your choice of mix and time.'],
@@ -66,7 +66,7 @@ function card(m) {
   if (m === 'explore') extra = 'Just for learning';
   if (ONCE_A_DAY.has(m)) extra = (playedToday(m) ? 'Played today ✓ · ' : 'Once a day · ') + extra;
   return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
-    <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small>${ONCE_A_DAY.has(m) && playedToday(m) && pitchPremium() ? '<small class="ptag">⭐ Replay with Premium</small>' : ''}</button>`;
+    <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small>${ONCE_A_DAY.has(m) && playedToday(m) && pitchPremium() ? '<small class="ptag">★ Replay with Premium</small>' : ''}</button>`;
 }
 
 function renderHistory() {
@@ -86,7 +86,7 @@ function heroStats() {
   const h = history(), named = store.get('ever', []).length;
   const ach = Object.keys(store.get('ach', {})).length;
   const pr = progressOf();
-  const items = [[`Lv ${pr.level}`, pr.title], [named + ' / ' + G.C.length, 'countries you’ve found'], [ach, 'achievements'], [dailyStreak() + ' 🔥', 'daily streak']];
+  const items = [[`Lv ${pr.level}`, pr.title], [named + ' / ' + G.C.length, 'countries you’ve found'], [ach, 'achievements'], [dailyStreak() + ' ✦', 'daily streak']];
   $('#heroStats').innerHTML = items.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
 // Country of the day: the same pick for everyone on a given date
@@ -118,7 +118,7 @@ export const setRecordsOpener = fn => { openRecords = fn; };
 export const homeView = () => view;
 export function showView(v, anchor) {
   view = v;
-  $('#landing').hidden = v !== 'landing'; $('#gamesPage').hidden = v !== 'games' && v !== 'daily';
+  $('#landing').hidden = v !== 'landing'; $('#about').hidden = v !== 'landing'; $('#gamesPage').hidden = v !== 'games' && v !== 'daily';
   document.querySelectorAll('.navlinks [data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === v ? 'page' : 'false'));
   if (anchor) setTimeout(() => $(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); else scrollTo(0, 0);
 }
@@ -205,7 +205,7 @@ function renderGames() {
       : `${done} / ${total} daily games played today. Each one is once a day — Premium lets you replay them all, unlimited, for ${PREMIUM_PRICE}.`, done ? 'Unlock unlimited' : 'Go Premium')
     : '';
   const hp = $('#heroPremium');
-  if (hp) hp.innerHTML = pitchPremium() ? `<button class="linkbtn gold" data-premium>⭐ Unlimited daily games with Premium — ${PREMIUM_PRICE}</button>` : '';
+  if (hp) hp.innerHTML = pitchPremium() ? `<button class="linkbtn gold" data-premium>★ Unlimited daily games with Premium — ${PREMIUM_PRICE}</button>` : '';
   $('#noGames').hidden = shown.length > 0;
 }
 // One featured game a week, the same for everyone; it changes every Monday.
@@ -228,6 +228,6 @@ export function weekly() { const w = Math.floor(weekStart().getTime() / 6048e5);
 function renderWeekly() {
   const w = weekly(), ends = new Date(weekStart().getTime() + 6 * 864e5);
   const b = store.get('best', {})[boardKey(w.mode, w.region, w.timer ?? G.timer)];
-  $('#weekly').innerHTML = `<span class="wkicon" aria-hidden="true">🏆</span><span class="wktext"><small>Weekly challenge · ends ${ends.toLocaleDateString(LOC(), { weekday: 'long', month: 'short', day: 'numeric' })}</small><b>${esc(w.title)}</b></span>
+  $('#weekly').innerHTML = `<span class="wkicon" aria-hidden="true">★</span><span class="wktext"><small>Weekly challenge · ends ${ends.toLocaleDateString(LOC(), { weekday: 'long', month: 'short', day: 'numeric' })}</small><b>${esc(w.title)}</b></span>
     <span class="wkbest">${b ? 'Your best: ' + esc(scoreText(w.mode, b)) : 'Not played yet'}</span><span class="wkgo">Play →</span>`;
 }

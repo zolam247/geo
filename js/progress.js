@@ -17,7 +17,7 @@ export function awardXP(res, isBest) {
   const before = levelOf(xpNow()), xp = xpNow() + gain;
   store.set('xp', xp);
   const after = levelOf(xp);
-  setTimeout(() => toast(`<i>⭐</i><span><small>+${gain} XP</small><b>Level ${after} · ${titleOf(after)}</b></span>`, 'xp'), 200);
-  if (after > before) setTimeout(() => { confetti(160); toast(`<i>🎖️</i><span><small>Level up!</small><b>You reached level ${after}</b></span>`, 'ach'); }, 900);
+  setTimeout(() => toast(`<i>★</i><span><small>+${gain} XP</small><b>Level ${after} · ${titleOf(after)}</b></span>`, 'xp'), 200);
+  if (after > before) setTimeout(() => { confetti(160); toast(`<i>✪</i><span><small>Level up!</small><b>You reached level ${after}</b></span>`, 'ach'); }, 900);
   return gain;
 }

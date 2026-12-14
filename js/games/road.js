@@ -78,7 +78,7 @@ const game = {
     if (onShortest(c.id)) { G.found.add(c.id); ctx().good(); ctx().say(`✓ ${name(c)} is on a shortest route.`); }
     else { G.missed.add(c.id); ctx().shake(); ctx().say(near(c.id) ? `${name(c)} is close, but not on a shortest route.` : `${name(c)} is off course.`); }
     linked = linkedSet();
-    if (linked.has(c.id) && guessed.length > 1) ctx().say(`🗺️ ${name(c)} joins your route.`);
+    if (linked.has(c.id) && guessed.length > 1) ctx().say(`▣ ${name(c)} joins your route.`);
     ctx().map.paint(); ctx().map.pop(c.id); game.focus(); show(); drawLog(); ctx().stats();
     if (connected()) { won = true; ctx().finish('won'); }
     else if (guessed.length >= limit) ctx().finish('lost');

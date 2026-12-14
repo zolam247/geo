@@ -13,7 +13,7 @@ function show() {
 }
 function drawLog() {
   ctx().list.innerHTML = `<h2>Rounds <small>${total.toLocaleString(LOC())} points</small></h2><div class="guesses">${rounds.map(r =>
-    `<div class="grow ${r.p === MAXP ? 'win' : ''}"><span class="gn">${esc(name(G.byId[r.id]))}</span><span>${r.d ? Math.round(r.d).toLocaleString(LOC()) + ' km off' : 'Bullseye!'}</span><span class="ar">${r.p === MAXP ? '🎯' : ''}</span><span class="pc"><i style="width:${100 * r.p / MAXP}%"></i><b>${r.p}</b></span></div>`).join('')}</div>`;
+    `<div class="grow ${r.p === MAXP ? 'win' : ''}"><span class="gn">${esc(name(G.byId[r.id]))}</span><span>${r.d ? Math.round(r.d).toLocaleString(LOC()) + ' km off' : 'Bullseye!'}</span><span class="ar">${r.p === MAXP ? '◎' : ''}</span><span class="pc"><i style="width:${100 * r.p / MAXP}%"></i><b>${r.p}</b></span></div>`).join('')}</div>`;
 }
 function next() {
   clearTimeout(wait); clicked = null;
@@ -42,7 +42,7 @@ const game = {
     const d = c === cur ? 0 : distance(c.ll, cur.ll), p = points(d);
     total += p; rounds.push({ id: cur.id, d, p });
     if (p >= MAXP * .8) G.found.add(cur.id); else G.missed.add(cur.id);
-    ctx().say(c === cur ? `🎯 Bullseye! +${p}` : `That’s ${name(c)}, ${Math.round(d).toLocaleString(LOC())} km away. +${p}`);
+    ctx().say(c === cur ? `◎ Bullseye! +${p}` : `That’s ${name(c)}, ${Math.round(d).toLocaleString(LOC())} km away. +${p}`);
     if (c === cur) ctx().good(); else ctx().shake();
     ctx().map.paint(); ctx().map.fit([cur.id, c.id], 6); drawLog(); ctx().stats();
     i++; ctx().waitNext(next, i >= ROUNDS ? 'See results →' : 'Next country →');

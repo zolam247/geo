@@ -117,11 +117,11 @@ const locked = {
   score: () => '', setup(ctx) {
     const t = GAMES[G.mode].title, last = history().filter(h => h.m === G.mode && today(new Date(h.d)) === today()).pop();
     $('#title').textContent = t;
-    ctx.prompt(`<div class="lockbox"><div class="lockicon" aria-hidden="true">🔒</div><div><h3>You’ve played today’s ${esc(t)}</h3>
+    ctx.prompt(`<div class="lockbox"><div class="lockicon" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg></div><div><h3>You’ve played today’s ${esc(t)}</h3>
       <p class="note">It’s a once-a-day game, the same puzzle for everyone. A new one unlocks in ${untilTomorrow()}.</p>
       ${last ? `<p class="lockres">Today: <b>${esc(String(last.v))}${last.n ? ' / ' + last.n : ''}</b></p>` : ''}
-      <div class="row left"><button id="goPremium" class="gold">⭐ Play again now with Premium</button></div>
-      <ul class="perks"><li>Replay all ${ONCE_A_DAY.size} daily games, unlimited</li><li>Practise the same puzzle until you ace it</li><li>⭐ Premium badge on your profile</li><li>Supports Terle — ${PREMIUM_PRICE}, cancel any time</li></ul></div></div>`, 'locked');
+      <div class="row left"><button id="goPremium" class="gold">★ Play again now with Premium</button></div>
+      <ul class="perks"><li>Replay all ${ONCE_A_DAY.size} daily games, unlimited</li><li>Practise the same puzzle until you ace it</li><li>★ Premium badge on your profile</li><li>Supports Terle — ${PREMIUM_PRICE}, cancel any time</li></ul></div></div>`, 'locked');
     $('#goPremium').onclick = openPremium;
     G.state = 'done';
   },
@@ -204,7 +204,7 @@ export function finish(why) {
 function summary(res, isBest, unlocked) {
   const daily = ONCE_A_DAY.has(G.mode);
   const rank = res.rank ?? rankFor(res.frac ?? 0);
-  const shareText = res.share || `🌍 Terle · ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
+  const shareText = res.share || `◎ Terle · ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
   $('#sumbox').innerHTML = `<p class="rank">${esc(rank)}</p><h2>${esc(res.title)}</h2>${isBest ? '<span class="nb">New best!</span>' : ''}
     <p class="xpline">+${res.xp} XP</p>
     <div class="big">${(res.stats || []).map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
@@ -213,7 +213,7 @@ function summary(res, isBest, unlocked) {
     ${res.listTitle ? (res.list.length > 25 ? `<details class="mlist"><summary>${esc(res.listTitle)} — show all</summary><p class="ms">${res.list.map(esc).join(' · ')}</p></details>` : `<h3>${esc(res.listTitle)}</h3><p class="ms">${res.list.length ? res.list.map(esc).join(' · ') : 'Nothing missed — perfect!'}</p>`) : ''}
     ${daily && pitchPremium() ? premiumBanner(`That was today’s only ${G.impl.title}. Want another go right now? Premium unlocks unlimited replays of every daily game for ${PREMIUM_PRICE}.`, 'Play again now') : ''}
     <h3>Share</h3><pre class="share" id="shareText">${esc(shareText)}</pre>
-    <div class="row"><button id="sHome">Home</button><button id="sCopy">Copy result</button><button id="sClose">Close</button>${daily && pitchPremium() ? '<button id="sAgainP" class="gold" data-premium>⭐ Play again with Premium</button>' : `<button id="sAgain" class="primary">${esc(res.againLabel || 'Play again')}</button>`}</div>`;
+    <div class="row"><button id="sHome">Home</button><button id="sCopy">Copy result</button><button id="sClose">Close</button>${daily && pitchPremium() ? '<button id="sAgainP" class="gold" data-premium>★ Play again with Premium</button>' : `<button id="sAgain" class="primary">${esc(res.againLabel || 'Play again')}</button>`}</div>`;
   $('#sum').classList.add('on');
   if ($('#sAgain')) $('#sAgain').onclick = newGame; $('#sClose').onclick = closeSum; $('#sHome').onclick = () => { closeSum(); goHome(); };
   $('#sCopy').onclick = async () => {

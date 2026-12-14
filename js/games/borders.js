@@ -2,7 +2,7 @@
 import { G, $, esc, name, flag, shuffle } from '../state.js';
 import { ctxRef } from './ctx.js';
 
-const ROUNDS = 10;
+const ROUNDS = 1; // one country a day
 let rounds = [], i = -1, target = null, nb = [], got = new Set(), log = [], timer = 0;
 const ctx = () => ctxRef.ctx;
 const possible = () => log.reduce((s, r) => s + r.total, 0) + (target ? nb.length : 0);
@@ -10,7 +10,7 @@ const possible = () => log.reduce((s, r) => s + r.total, 0) + (target ? nb.lengt
 function show() {
   if (!target) return ctx().prompt('');
   const f = flag(target);
-  ctx().prompt(`${f ? `<img src="${f}" alt="">` : ''}<span>Name every neighbour of <em>${esc(name(target))}</em><small>Round ${i + 1} of ${rounds.length} · ${got.size} / ${nb.length} found</small></span>`);
+  ctx().prompt(`${f ? `<img src="${f}" alt="">` : ''}<span>Name every neighbour of <em>${esc(name(target))}</em><small>${got.size} / ${nb.length} found</small></span>`);
 }
 function drawLog() {
   const rows = [...log, ...(target ? [{ id: target.id, total: nb.length, got: [...got], open: !roundDone }] : [])].reverse();
@@ -46,12 +46,12 @@ function next() {
 
 const game = {
   map: false, // not needed to play
-  title: 'Borders quiz', placeholder: 'Type a neighbouring country…', input: true, skip: true, skipLabel: 'Next country', autoStart: false,
+  title: 'Borders quiz', placeholder: 'Type a neighbouring country…', input: true, skip: true, skipLabel: 'Show answers', autoStart: false,
   noClock: true, revealAll: false,
   score: () => `<b>${G.found.size}</b> / ${possible()}`,
   globeTotal: () => possible(),
   setup() {
-    rounds = shuffle(G.pool.filter(c => c.nb.length >= 2), G.rng).slice(0, ROUNDS);
+    rounds = shuffle(G.pool.filter(c => c.nb.length >= 3), G.rng).slice(0, ROUNDS);
     i = -1; target = null; nb = []; got = new Set(); log = []; clearTimeout(timer);
     drawLog();
   },
@@ -82,8 +82,8 @@ const game = {
   end() { clearTimeout(timer); if (target) { closeRound(); } drawLog(); },
   result(why) {
     const n = possible(), f = G.found.size;
-    return { v: f, n, frac: n ? f / n : 0, headline: `${f}/${n} neighbours`, title: why === 'timeup' ? 'Time’s up!' : why === 'gaveup' ? 'You gave up.' : 'All rounds done!',
-      stats: [[`${f}/${n}`, 'Neighbours named'], [String(log.length), 'Rounds'], [String(log.filter(r => r.got.length === r.total).length), 'Perfect rounds']],
+    return { v: f, n, frac: n ? f / n : 0, headline: `${f}/${n} neighbours`, title: why === 'timeup' ? 'Time’s up!' : why === 'gaveup' ? 'You gave up.' : n && f === n ? 'Every neighbour found!' : 'Round done',
+      stats: [[`${f}/${n}`, 'Neighbours named'], [String(n - f), 'Missed']],
       perfectBig: log.some(r => r.got.length === r.total && r.total >= 6) };
   },
 };

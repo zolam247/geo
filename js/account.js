@@ -12,14 +12,14 @@ let tab = 'in', busy = false;
 export const pitchPremium = () => online.available() && !online.isPremium();
 export const PREMIUM_PRICE = '$5 USD / month';
 export function premiumBanner(text, cta = 'Go Premium') {
-  return `<div class="pbanner"><i aria-hidden="true">⭐</i><div><b>Terle Premium</b><span>${esc(text)}</span></div><button class="gold" data-premium>${esc(cta)}</button></div>`;
+  return `<div class="pbanner"><i aria-hidden="true">★</i><div><b>Terle Premium</b><span>${esc(text)}</span></div><button class="gold" data-premium>${esc(cta)}</button></div>`;
 }
 export function renderAccountButton() {
   const p = $('#premiumBtn');
-  if (p) { p.hidden = !online.available(); p.textContent = online.isPremium() ? '⭐ Premium' : '⭐ Go Premium'; p.classList.toggle('on', online.isPremium()); }
+  if (p) { p.hidden = !online.available(); p.textContent = online.isPremium() ? '★ Premium' : '★ Go Premium'; p.classList.toggle('on', online.isPremium()); }
   const b = $('#accountBtn'); if (!b) return;
   b.hidden = !online.available();
-  b.textContent = online.me.profile ? '👤 ' + online.me.profile.username : online.me.user ? 'Choose a username' : 'Sign in';
+  b.textContent = online.me.profile ? '◉ ' + online.me.profile.username : online.me.user ? 'Choose a username' : 'Sign in';
 }
 export function openAccount(t) { if (t) tab = t; $('#acc').classList.add('on'); render(); }
 const close = () => $('#acc').classList.remove('on');
@@ -46,7 +46,7 @@ async function render() {
     const home = m.profile.home || '';
     el.innerHTML = `<h2>${esc(m.profile.username)}</h2><p class="note">${esc(m.user.email || '')} · your progress is saved to this account and syncs between devices.</p>
       <div id="h2hRec" class="note"></div><div class="row left"><button id="myProfile">View my profile</button></div>
-      <div class="premiumbox ${online.isPremium() ? 'on' : ''}"><b>⭐ Terle Premium</b><span>${online.isPremium() ? `Active until ${esc(new Date(m.profile.premium_until).toLocaleDateString())} — every daily game is unlimited.` : 'Replay every daily game as often as you like. $5 USD a month, cancel any time.'}</span>${online.isPremium() ? '' : '<button id="accPremium" class="primary">Go Premium</button>'}</div>
+      <div class="premiumbox ${online.isPremium() ? 'on' : ''}"><b>★ Terle Premium</b><span>${online.isPremium() ? `Active until ${esc(new Date(m.profile.premium_until).toLocaleDateString())} — every daily game is unlimited.` : 'Replay every daily game as often as you like. $5 USD a month, cancel any time.'}</span>${online.isPremium() ? '' : '<button id="accPremium" class="primary">Go Premium</button>'}</div>
       <h3>Profile</h3>
       <form id="unameForm" class="form inline"><input name="u" value="${esc(m.profile.username)}" aria-label="Username" pattern="[A-Za-z0-9_]{3,20}" required><button type="submit">Rename</button></form>
       <label class="form"><span class="note">Home country — its flag is your avatar</span><select id="homeSel"><option value="">None</option>${G.C.slice().sort((a, b) => a.n.localeCompare(b.n)).map(c => `<option value="${c.id}" ${c.id === home ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>

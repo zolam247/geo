@@ -123,13 +123,13 @@ const FR = {
   'Type your first guess. Three tries — each one tells you how far and which way.': 'Proposez un premier pays. Trois essais — chacun indique la distance et la direction.',
   'None — no land borders': 'Aucun — pas de frontière terrestre', 'No land borders.': 'Pas de frontière terrestre.', 'Neighbours:': 'Voisins :',
   'Switch to English': 'Switch to English',
-  '⭐ Play unlimited with Premium': '⭐ Jouez sans limite avec Premium', 'Premium is $5 USD a month: replay every daily game as often as you like.': 'Premium coûte 5 $ US par mois : rejouez à chaque jeu quotidien autant que vous voulez.',
-  '⭐ Terle Premium': '⭐ Terle Premium', '⭐ Go Premium': '⭐ Passer à Premium', '⭐ Premium': '⭐ Premium', 'Terle Premium': 'Terle Premium', 'Unlock unlimited': 'Débloquer l’illimité', 'Play again now': 'Rejouer maintenant',
-  '⭐ Play again with Premium': '⭐ Rejouer avec Premium', '⭐ Play again now with Premium': '⭐ Rejouer maintenant avec Premium', '⭐ Replay with Premium': '⭐ Rejouer avec Premium',
-  '⭐ Unlimited daily games with Premium — $5 USD / month': '⭐ Jeux quotidiens illimités avec Premium — 5 $ US / mois',
-  'Practise the same puzzle until you ace it': 'Refaites le même casse-tête jusqu’à le maîtriser', '⭐ Premium badge on your profile': 'Badge ⭐ Premium sur votre profil',
+  '★ Play unlimited with Premium': '★ Jouez sans limite avec Premium', 'Premium is $5 USD a month: replay every daily game as often as you like.': 'Premium coûte 5 $ US par mois : rejouez à chaque jeu quotidien autant que vous voulez.',
+  '★ Terle Premium': '★ Terle Premium', "17 free geography games": "17 jeux de géographie gratuits", "Questions": "Questions", "Terle is a set of world geography games you play in the browser. Learn every country, flag, capital and border on a live map — from quick daily puzzles to naming all 197 countries against the clock.": "Terle est un ensemble de jeux de géographie mondiale qui se jouent dans le navigateur. Apprenez chaque pays, drapeau, capitale et frontière sur une carte interactive — des petits défis quotidiens jusqu’aux 197 pays à nommer contre la montre.", "Is Terle free?": "Terle est-il gratuit ?", "Yes. Every game is free to play. Nine of them are daily games you can play once a day; Terle Premium ($5 USD a month) lets you replay them as often as you like.": "Oui. Tous les jeux sont gratuits. Neuf d’entre eux sont des jeux quotidiens qui se jouent une fois par jour ; Terle Premium (5 $ US par mois) permet de les rejouer autant que vous voulez.", "How many countries are in Terle?": "Combien de pays y a-t-il dans Terle ?", "197 countries, from the largest to the smallest island nations. Territories such as Greenland or Western Sahara light up together with their country.": "197 pays, des plus grands aux plus petits États insulaires. Les territoires comme le Groenland ou le Sahara occidental s’allument avec leur pays.", "Do I need an account?": "Faut-il un compte ?", "No. Your scores, streaks and achievements are saved in your browser. A free account keeps them in sync across devices and puts you on the leaderboards.": "Non. Vos scores, séries et succès sont enregistrés dans votre navigateur. Un compte gratuit les synchronise entre vos appareils et vous inscrit aux classements.", "Can I play in French?": "Peut-on jouer en français ?", "Yes. Use the FR button at the top of the page to switch the whole site to French. Answers are accepted in English or French either way.": "Oui. Le bouton FR en haut de la page passe tout le site en français. Les réponses sont acceptées en anglais comme en français.", "Does Terle work on phones?": "Terle fonctionne-t-il sur téléphone ?", "Yes. Every game works on phones, tablets and computers, right in the browser — nothing to install.": "Oui. Tous les jeux fonctionnent sur téléphone, tablette et ordinateur, directement dans le navigateur — rien à installer.", "Terle needs JavaScript to run its map games. Please turn it on to play.": "Terle a besoin de JavaScript pour ses jeux de carte. Activez-le pour jouer.", '★ Go Premium': '★ Passer à Premium', '★ Premium': '★ Premium', 'Terle Premium': 'Terle Premium', 'Unlock unlimited': 'Débloquer l’illimité', 'Play again now': 'Rejouer maintenant',
+  '★ Play again with Premium': '★ Rejouer avec Premium', '★ Play again now with Premium': '★ Rejouer maintenant avec Premium', '★ Replay with Premium': '★ Rejouer avec Premium',
+  '★ Unlimited daily games with Premium — $5 USD / month': '★ Jeux quotidiens illimités avec Premium — 5 $ US / mois',
+  'Practise the same puzzle until you ace it': 'Refaites le même casse-tête jusqu’à le maîtriser', '★ Premium badge on your profile': 'Badge ★ Premium sur votre profil',
   'Supports Terle — $5 USD / month, cancel any time': 'Soutient Terle — 5 $ US / mois, résiliable à tout moment',
-  'Get unlimited replays of every daily game and a ⭐ Premium badge on your profile — $5 USD / month, cancel any time.': 'Rejouez sans limite à chaque jeu quotidien et obtenez le badge ⭐ Premium sur votre profil — 5 $ US / mois, résiliable à tout moment.',
+  'Get unlimited replays of every daily game and a ★ Premium badge on your profile — $5 USD / month, cancel any time.': 'Rejouez sans limite à chaque jeu quotidien et obtenez le badge ★ Premium sur votre profil — 5 $ US / mois, résiliable à tout moment.',
   'Finish paying in the Stripe tab. Premium switches on by itself within a few seconds of payment — reload Terle if it doesn’t show right away.': 'Terminez le paiement dans l’onglet Stripe. Premium s’active tout seul quelques secondes après le paiement — rechargez Terle s’il n’apparaît pas tout de suite.', 'Go Premium': 'Passer à Premium', 'Replay every daily game as often as you like. $5 USD a month, cancel any time.': 'Rejouez à chaque jeu quotidien autant que vous voulez. 5 $ US par mois, résiliable à tout moment.',
   'Terle Premium': 'Terle Premium', 'OK': 'OK', 'Payments aren’t switched on yet — Premium will be available soon.': 'Les paiements ne sont pas encore activés — Premium arrive bientôt.',
   'Premium is available on the Terle website, where you can make an account.': 'Premium est disponible sur le site Terle, où vous pouvez créer un compte.',
@@ -144,11 +144,11 @@ const P = [
   [/^(.+) complete$/, (m, c) => `${ct(c)} complet`],
   [/^Name every country in (.+)$/, (m, c) => `Nommez tous les pays d’${ct(c).match(/^[AEIOUÉ]/) ? '' : 'e '}${ct(c)}`.replace('d’e ', 'de ')],
   [/^Name every country, flag, capital and border — (\d+) geography games\.$/, 'Nommez chaque pays, drapeau, capitale et frontière — $1 jeux de géographie.'],
-  [/^Name every land neighbour of the highlighted country\. (\d+) rounds, no clock\.$/, 'Nommez tous les voisins terrestres du pays en surbrillance. $1 manches, sans chrono.'],
+  [/^Name every land neighbour of today’s country\. No clock\.$/, 'Nommez tous les voisins terrestres du pays du jour. Sans chrono.'], [/^Every neighbour found!$/, 'Tous les voisins trouvés !'], [/^Round done$/, 'Manche terminée'], [/^(\d+) \/ (\d+) found$/, '$1 / $2 trouvés'],
   [/^Weekly challenge · ends (.+)$/, 'Défi de la semaine · se termine $1'],
   [/^Your best: (.+)$/, 'Votre record : $1'],
   [/^Best: (.+)$/, 'Record : $1'],
-  [/^New puzzle today · 🔥 (\d+)$/, 'Nouvelle énigme · 🔥 $1'], [/^Played today ✓ · 🔥 (\d+)$/, 'Joué aujourd’hui ✓ · 🔥 $1'],
+  [/^New puzzle today · ✦ (\d+)$/, 'Nouvelle énigme · ✦ $1'], [/^Played today ✓ · ✦ (\d+)$/, 'Joué aujourd’hui ✓ · ✦ $1'],
   [/^(.+) · no game played here yet$/, (m, g) => `${FR[g] || g} · aucune partie ici`],
   [/^(.+) · last game: (.*)$/, (m, g, r) => `${FR[g] || g} · dernière partie : ${r}`],
   [/^Play (.+) →$/, (m, g) => `Jouer à ${FR[g] || g} →`],
@@ -174,7 +174,7 @@ const P = [
   [/^Round (\d+) of (\d+)\. Draw the border in one line — size and position don’t matter, only the shape\. Lift your finger or mouse to close it\.$/, 'Manche $1 sur $2. Dessinez la frontière d’un seul trait — la taille et la position ne comptent pas, seule la forme. Relâchez pour la fermer.'],
   [/^How many people live here\? · Round (\d+) of (\d+)$/, 'Combien d’habitants ? · Manche $1 sur $2'],
   [/^Shape (\d+) of (\d+)$/, 'Forme $1 sur $2'],
-  [/^💡 Hint \((\d+) left\)$/, '💡 Indice ($1 restants)'],
+  [/^◐ Hint \((\d+) left\)$/, '◐ Indice ($1 restants)'],
   [/^Its capital is$/, 'Sa capitale est'], [/^It starts with$/, 'Il commence par'], [/^and has (\d+) letters\.$/, 'et a $1 lettres.'],
   [/^Type a guess — (\d+) left$/, 'Proposez un pays — $1 restants'],
   [/^(\d+) left$/, '$1 restants'],
@@ -195,7 +195,7 @@ const P = [
   [/^You already guessed (.+)\.$/, 'Vous avez déjà proposé $1.'], [/^You already named (.+)\.$/, 'Vous avez déjà nommé $1.'], [/^(.+) is where you start or finish\.$/, '$1 est votre départ ou votre arrivée.'],
   [/^(.+) doesn’t start with (.)\.$/, '$1 ne commence pas par $2.'],
   [/^✓ (.+) — capital (.+)$/, '✓ $1 — capitale $2'], [/^✓ (.+) — now (.)$/, '✓ $1 — maintenant $2'], [/^✓ (.+) is in (.+)$/, (m, c, k) => `✓ ${c} est en ${ct(k)}`],
-  [/^✗ (.+) is in (.+)$/, (m, c, k) => `✗ ${c} est en ${ct(k)}`], [/^✓ (.+) is on a shortest route\.$/, '✓ $1 est sur un plus court chemin.'], [/^🗺️ (.+) joins your route\.$/, '🗺️ $1 rejoint votre itinéraire.'],
+  [/^✗ (.+) is in (.+)$/, (m, c, k) => `✗ ${c} est en ${ct(k)}`], [/^✓ (.+) is on a shortest route\.$/, '✓ $1 est sur un plus court chemin.'], [/^▣ (.+) joins your route\.$/, '▣ $1 rejoint votre itinéraire.'],
   [/^(.+) is close, but not on a shortest route\.$/, '$1 est proche, mais pas sur un plus court chemin.'], [/^(.+) is off course\.$/, '$1 est hors route.'],
   [/^All (\d+) neighbours of (.+)!$/, 'Les $1 voisins de $2 !'],
   [/^✓ (.+) \((.+) people\) — \+(\d+) points$/, '✓ $1 ($2 habitants) — +$3 points'],
@@ -204,7 +204,7 @@ const P = [
   [/^You’ve played today’s mystery\. A new one arrives in (.+)\.$/, 'Vous avez joué le mystère du jour. Le prochain arrive dans $1.'],
   [/^New mystery in (.+)$/, 'Prochain mystère dans $1'], [/^It was$/, 'C’était'],
   [/^Skipped (.+) — its countries are listed below\.$/, '$1 passé — ses pays sont listés ci-dessous.'],
-  [/^Daily streak: (\d+) 🔥$/, 'Série quotidienne : $1 🔥'], [/^Last (\d+) days$/, '$1 derniers jours'],
+  [/^Daily streak: (\d+) ✦$/, 'Série quotidienne : $1 ✦'], [/^Last (\d+) days$/, '$1 derniers jours'],
   [/^Shortest route has (\d+) (countries|country) in between · (\d+) guesses left$/, 'Le plus court chemin compte $1 pays intermédiaire(s) · $3 essais restants'],
   [/^Then each country must start with the last letter of the one before — (\d+) seconds per link\.$/, 'Ensuite, chaque pays commence par la dernière lettre du précédent — $1 secondes par maillon.'],
   [/^Name a country starting with$/, 'Nommez un pays commençant par'], [/^(\d+) unused countries start with this letter$/, '$1 pays inutilisés commencent par cette lettre'],
@@ -263,6 +263,7 @@ export function initI18n() {
   const btn = document.getElementById('langBtn');
   if (btn) { btn.textContent = G.lang === 'fr' ? 'EN' : 'FR'; btn.setAttribute('aria-label', G.lang === 'fr' ? 'Switch to English' : 'Passer en français'); btn.onclick = () => setLang(G.lang === 'fr' ? 'en' : 'fr'); }
   document.documentElement.lang = G.lang;
+  if (G.lang === 'fr') document.title = 'Terle — Jeux de géographie gratuits : pays, drapeaux, capitales et cartes';
   if (G.lang !== 'fr') return;
   trTree(document.body);
   new MutationObserver(muts => {

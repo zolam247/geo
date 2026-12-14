@@ -24,7 +24,7 @@ function langs() { // languages shared by 2+ countries first, then single-countr
 }
 function show() {
   if (!cur) return ctx().prompt('');
-  ctx().prompt(`<div class="letter wide">🗣️</div><span>Name a country where <em>${esc(cur[0])}</em> is an official language<small>Round ${i + 1} of ${rounds.length} · ${cur[1].length} ${cur[1].length === 1 ? 'country fits' : 'countries fit'} — the more niche your answer, the better</small></span>`);
+  ctx().prompt(`<div class="letter wide">Aa</div><span>Name a country where <em>${esc(cur[0])}</em> is an official language<small>Round ${i + 1} of ${rounds.length} · ${cur[1].length} ${cur[1].length === 1 ? 'country fits' : 'countries fit'} — the more niche your answer, the better</small></span>`);
 }
 function next() {
   i++; cur = rounds[i] || null; answered = false; $('#q').value = ''; $('#q').disabled = false;

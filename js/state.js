@@ -60,7 +60,7 @@ export function bearing(a, b) {
   const x = Math.cos(r(a[0])) * Math.sin(r(b[0])) - Math.sin(r(a[0])) * Math.cos(r(b[0])) * Math.cos(r(b[1] - a[1]));
   return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
 }
-export const ARROWS = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
+export const ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 export const arrow = deg => ARROWS[Math.round(deg / 45) % 8];
 
 export function flag(c) {

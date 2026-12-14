@@ -33,7 +33,7 @@ function lock() {
 function next() { clearTimeout(wait); i++; cur = list[i] || null; answered = false; if (!cur) { ctx().finish('done'); return; } show(); }
 function drawLog() {
   ctx().list.innerHTML = `<h2>Rounds <small>${total.toLocaleString(LOC())} points</small></h2><div class="guesses">${log.map(r =>
-    `<div class="grow ${r.p >= 900 ? 'win' : ''}"><span class="gn">${esc(name(G.byId[r.id]))}</span><span>${esc(num(G.byId[r.id].pop))}</span><span class="ar">${r.p >= 900 ? '🎯' : ''}</span><span class="pc"><i style="width:${100 * r.p / MAXP}%"></i><b>${r.p}</b></span></div>`).join('')}</div>
+    `<div class="grow ${r.p >= 900 ? 'win' : ''}"><span class="gn">${esc(name(G.byId[r.id]))}</span><span>${esc(num(G.byId[r.id].pop))}</span><span class="ar">${r.p >= 900 ? '◎' : ''}</span><span class="pc"><i style="width:${100 * r.p / MAXP}%"></i><b>${r.p}</b></span></div>`).join('')}</div>
     <p class="note">Populations are World Bank figures for 2018. A guess 10 times too high or low scores nothing.</p>`;
 }
 
