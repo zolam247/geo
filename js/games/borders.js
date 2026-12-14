@@ -37,6 +37,7 @@ function next() {
 }
 
 const game = {
+  map: false, // not needed to play
   title: 'Borders quiz', placeholder: 'Type a neighbouring country…', input: true, skip: true, skipLabel: 'Next country', autoStart: false,
   limit: () => G.timer * 60, revealAll: false,
   score: () => `<b>${G.found.size}</b> / ${possible()}`,

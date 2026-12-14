@@ -26,6 +26,9 @@ const now = () => G.state === 'run' ? G.elapsed + (performance.now() - G.t0) / 1
 const say = m => { $('#msg').textContent = m; };
 function shake() { const q = $('#q'); q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); }
 function good() { const q = $('#q'); q.classList.add('hit'); setTimeout(() => q.classList.remove('hit'), 400); }
+// Games set impl.map: true (always), false (never) or 'reveal' (hidden until the game calls showMap).
+let mapOn = true;
+function showMap(on) { mapOn = on; $('#mapwrap').hidden = !mapOn || !$('#showMap').checked; if (on) { ctx.map.paint(); G.impl.focus ? G.impl.focus() : ctx.map.fit(); } }
 function prompt(html, cls = '') { const p = $('#prompt'); p.className = cls + (html ? ' on' : ''); p.innerHTML = html || ''; }
 function hit(c, { streak = true } = {}) {
   G.found.add(c.id);
@@ -39,7 +42,7 @@ function hit(c, { streak = true } = {}) {
   good(); stats(); saveResult();
 }
 function miss(c) { G.missed.add(c.id); G.streak = 0; G.impl.drawCell?.(c); map.paint(); stats(); saveResult(); }
-export const ctx = { now, say, shake, good, prompt, hit, miss, list, stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
+export const ctx = { now, say, shake, good, prompt, hit, miss, list, showMap: on => showMap(on), stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
 ctxRef.ctx = ctx;
 
 /* ---------- header ---------- */
@@ -82,7 +85,9 @@ export function newGame() {
   $('#q').value = ''; $('#q').placeholder = impl.placeholder || '';
   $('#sum').classList.remove('on'); prompt('');
   $('#title').textContent = impl.title;
-  $('#mapwrap').hidden = impl.map === false || !$('#showMap').checked;
+  mapOn = impl.map !== false && impl.map !== 'reveal';
+  $('#mapwrap').hidden = !mapOn || !$('#showMap').checked;
+  $('#mapToggle').hidden = impl.map === false;
   list.innerHTML = '';
   say('');
   impl.setup(ctx);
@@ -178,7 +183,7 @@ export function initGame(home) {
     else if (G.state === 'run' && !$('#game').hidden && !$('#sum').classList.contains('on') && e.target.tagName !== 'INPUT') G.impl.key?.(e);
   });
   const toggles = {
-    showMap: () => { $('#mapwrap').hidden = !$('#showMap').checked || G.impl?.map === false; },
+    showMap: () => { $('#mapwrap').hidden = !$('#showMap').checked || !mapOn; },
     showList: () => { list.hidden = !$('#showList').checked; },
     labels: () => map.drawLabels(), hints: () => map.hideTip(),
   };

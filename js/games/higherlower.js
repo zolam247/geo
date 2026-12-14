@@ -39,6 +39,7 @@ function choose(side) {
 }
 
 const game = {
+  map: false, // not needed to play
   title: 'Higher or lower', input: false, autoStart: false, pausable: false, streak: false, timed: false,
   intro: 'Press Start, then pick the country with more people or more land. One wrong answer ends the run.',
   score: () => `<b>${streak}</b> in a row`,

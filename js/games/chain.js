@@ -19,6 +19,7 @@ function drawChain() {
 }
 
 const game = {
+  map: false, // not needed to play
   title: 'Country chain', placeholder: 'Type a country…', input: true, autoStart: true, pausable: false, streak: false,
   score: () => `<b>${chain.length}</b> linked`,
   bestText: b => `${b.v} linked`,

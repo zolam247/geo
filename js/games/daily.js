@@ -60,7 +60,7 @@ function save() {
 const game = {
   intro: 'Type your first guess. Six tries — each one tells you how far and which way.',
   title: 'Daily mystery country', placeholder: 'Guess a country…', input: true, autoStart: true, pausable: false, streak: false, timed: false,
-  map: true, allDots: true, revealAll: false,
+  map: false, allDots: true, revealAll: false,
   score: () => `<b>${guesses.length}</b> / ${MAX} guesses`,
   clock: () => ({ text: `${MAX - guesses.length} left`, low: MAX - guesses.length <= 1 }),
   globeTotal: () => MAX,

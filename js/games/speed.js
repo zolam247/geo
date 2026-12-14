@@ -23,6 +23,7 @@ function drawLog() {
 const answer = () => kind === 'cap' ? cur.cap : name(cur);
 
 const game = {
+  map: false, // not needed to play
   title: 'Speed run', placeholder: 'Type the country…', input: true, skip: true, autoStart: false, pausable: false, rate: true,
   intro: 'Press Start: 60 seconds of mixed flags and capitals. Skip freely.',
   limit: () => 60,
