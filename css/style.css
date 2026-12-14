@@ -433,3 +433,16 @@ small.pts{font-size:11px;color:var(--amber);font-weight:700}
 .navlinks button[aria-current=page]{color:var(--ink);background:rgba(94,231,255,.12)}
 #gamesPage{padding-top:8px}
 @media(max-width:860px){.landing{grid-template-columns:1fr;text-align:center;min-height:0;gap:8px}.globe-box.big{max-width:min(380px,85vw)}.land-text .lede{margin-inline:auto}.land-text #globeCap{text-align:center}}
+/* ---------- leaderboards page ---------- */
+.rechead{padding-block:32px 8px}
+.rechead h1{font-size:clamp(36px,5vw,56px);font-weight:800}
+.rechead .lede{color:var(--mute);font-size:17px;max-width:60ch;margin:10px 0 18px}
+#recRegions button[aria-pressed=true]{background:var(--cyan);color:#03111a;border-color:var(--cyan);font-weight:600}
+#recordsBody{padding-block:16px 56px}
+.recnote{margin:0 0 14px}
+.rgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.rcard{display:flex;flex-direction:column;gap:10px}
+.rcard h2{flex-direction:column;align-items:flex-start;gap:2px}.rcard h2 small{font-size:14px;color:var(--amber)}
+.rcard .board{flex:1}.rcard .board li{grid-template-columns:2em 1fr auto auto}
+.rcard .board .pos{font-size:16px}
+.ghost.small{align-self:flex-start;min-height:38px;font-size:14px}

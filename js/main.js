@@ -1,6 +1,7 @@
 // Boot: load data, wire the home menu, the games, accounts and rooms, and switch between screens.
 import { G, $, norm, loadSettings } from './state.js';
-import { initHome, renderHome, renderLeaderboard, renderOnline, showView, homeView } from './home.js';
+import { initHome, renderHome, renderOnline, showView, homeView, setRecordsOpener } from './home.js';
+import { renderRecords, initRecords } from './records.js';
 import { initGame, newGame, pauseIfRunning, onPick } from './game.js';
 import { initMap } from './map.js';
 import { initGlobe, startSpin, stopSpin, drawStars } from './globe.js';
@@ -15,7 +16,8 @@ addEventListener('resize', () => { clearTimeout(drawStars.t); drawStars.t = setT
 
 let mapStarted = false;
 function show(screen) {
-  for (const s of ['home', 'game', 'room', 'profile']) $('#' + s).hidden = screen !== s;
+  for (const s of ['home', 'game', 'room', 'profile', 'records']) $('#' + s).hidden = screen !== s;
+  if (screen !== 'home') document.querySelectorAll('.navlinks [data-nav]').forEach(b => b.setAttribute('aria-current', screen === 'records' && b.dataset.nav === 'board' ? 'page' : 'false'));
   $('.topnav').hidden = screen === 'game' || screen === 'room'; // the head bar shows on the home and profile screens
   try { location.hash = screen === 'game' ? 'play' : ''; } catch (e) { /* not allowed here */ }
   scrollTo(0, 0);
@@ -46,6 +48,8 @@ async function boot() {
   }
   for (const c of C) for (const a of [c.n, c.fr]) G.lookup[norm(a)] = c; // own names always win
   initHome(play, toHomeScreen);
+  const openRecords = () => { pauseIfRunning(); stopSpin(); show('records'); renderRecords(play); };
+  setRecordsOpener(openRecords); initRecords(play);
   initGame(goHome);
   initRooms(goHome);
   const openProfile = id => { stopSpin(); show('profile'); renderProfile(id || null); };
@@ -61,7 +65,7 @@ async function boot() {
   try { await initOnline(); } catch (e) { console.warn('Online features unavailable', e); }
   initAccount();
   onAuth(() => { if (!$('#home').hidden) refreshHome(); });
-  initLeaderboard(() => { if (!$('#home').hidden) renderLeaderboard(); });
+  initLeaderboard(() => { if (!$('#records').hidden) renderRecords(play); });
   renderOnline(onlineHandlers);
 }
 boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<p style="padding:24px">Could not load the game data.</p>'); });

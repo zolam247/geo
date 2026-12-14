@@ -3,7 +3,6 @@ import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, save
 import { showResult } from './globe.js';
 import { progressOf } from './progress.js';
 import { renderAchievements } from './achievements.js';
-import { renderBoard } from './leaderboard.js';
 import { dailyStreak } from './games/daily.js';
 import { store, today, seeded, num, flag } from './state.js';
 
@@ -49,7 +48,7 @@ export const INFO = {
   road: ['Road trip', 'Connect two countries through the neighbours in between.'],
 };
 export const scoreText = (m, b) => {
-  if (m === 'daily') return b.v ? `${4 - b.v}/3` : 'X/3';
+  if (m === 'daily') { const max = b.n || 3; return b.v ? `${max + 1 - b.v}/${max}` : `X/${max}`; } // older records were out of 6
   if (m === 'hl') return `${b.v} in a row`;
   if (m === 'chain') return `${b.v} linked`;
   if (m === 'speed') return `${b.v} correct`;
@@ -109,15 +108,11 @@ export function renderHome() {
   showResult(r, reg ? G.region : 'World');
   renderHistory();
   renderAchievements($('#achievements'));
-  renderLeaderboard();
-}
-export function renderLeaderboard() {
-  const label = INFO[G.mode][0] + (usesRegion(G.mode) ? ' · ' + (G.region === 'World' ? 'World' : G.region) : '') + (usesTimer(G.mode) ? ' · ' + (G.timer ? G.timer + ' min' : 'stopwatch') : '');
-  renderBoard($('#board'), boardKey(), label, b => scoreText(G.mode, b));
 }
 
 // The home screen has two views: the landing page (globe, Explore games) and the games page.
-let view = 'landing', toHome = () => {};
+let view = 'landing', toHome = () => {}, openRecords = () => {};
+export const setRecordsOpener = fn => { openRecords = fn; };
 export const homeView = () => view;
 export function showView(v, anchor) {
   view = v;
@@ -132,7 +127,8 @@ export function initHome(onPlay, goHomeScreen) {
     const n = b.dataset.nav;
     if (n === 'daily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
     toHome();
-    if (n === 'top') showView('landing'); else if (n === 'games') showView('games'); else if (n === 'board') showView('games', '#board');
+    if (n === 'board') { openRecords(); return; }
+    if (n === 'top') showView('landing'); else if (n === 'games') showView('games');
   });
   $('#gsearch').addEventListener('input', renderGames);
   $('#home').addEventListener('click', e => {

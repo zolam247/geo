@@ -32,7 +32,9 @@ export const RANKS = [[1, 'World Master'], [.9, 'Cartographer'], [.75, 'Navigato
 export const rankFor = frac => RANKS.find(([min]) => frac >= min)[1];
 
 /* ---------- helpers handed to every game ---------- */
-const now = () => G.state === 'run' ? G.elapsed + (performance.now() - G.t0) / 1000 : G.elapsed;
+// The clock only runs once the player has started answering (G.clockOn); opening a game doesn't start it.
+const now = () => G.state === 'run' && G.clockOn ? G.elapsed + (performance.now() - G.t0) / 1000 : G.elapsed;
+function armClock() { if (G.state === 'run' && !G.clockOn) { G.clockOn = true; G.t0 = performance.now(); say(''); stats(); } }
 const say = m => { $('#msg').textContent = m; };
 function shake() { blip('bad'); const q = $('#q'); q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); }
 function good() { blip('good'); const q = $('#q'); q.classList.add('hit'); setTimeout(() => q.classList.remove('hit'), 400); }
@@ -140,20 +142,20 @@ function startWhenReady(impl, tries = 0) {
 export function start() {
   if (G.state === 'done' || G.state === 'run') return;
   const first = G.state === 'idle';
-  G.state = 'run'; G.t0 = performance.now();
+  G.state = 'run'; G.t0 = performance.now(); G.clockOn = !first || !!G.impl.manualStart; // a new game waits for the first answer (a speed run starts on its Start button)
   clearInterval(G.tick); G.tick = setInterval(stats, 200);
-  if (first) { say(''); G.impl.start?.(ctx); }
+  if (first) { say(G.impl.noClock || G.impl.timed === false ? '' : 'The clock starts with your first answer.'); G.impl.start?.(ctx); }
   if (G.state !== 'run') return; // the game may end straight away
   setButtons(); stats();
   if (G.impl.typing ?? G.impl.input) $('#q').focus();
 }
 function pause() {
-  G.elapsed += (performance.now() - G.t0) / 1000; G.state = 'paused';
+  if (G.clockOn) G.elapsed += (performance.now() - G.t0) / 1000; G.state = 'paused';
   clearInterval(G.tick); stats(); setButtons(); say('Paused.');
 }
 export function finish(why) {
   if (G.state === 'done' || G.state === 'idle' && why !== 'gaveup') return;
-  if (G.state === 'run') G.elapsed += (performance.now() - G.t0) / 1000;
+  if (G.state === 'run' && G.clockOn) G.elapsed += (performance.now() - G.t0) / 1000;
   G.state = 'done'; clearInterval(G.tick);
   const impl = G.impl;
   impl.end?.(why);
@@ -203,6 +205,7 @@ function onInput(e) {
   const impl = G.impl; if (!impl.input || G.state === 'done') return;
   if (G.state === 'idle' && impl.autoStart) start();
   if (G.state !== 'run') return;
+  if (e.target.value.trim()) armClock();
   impl.input(norm(e.target.value), e.target.value, e.target);
 }
 function onKey(e) {
@@ -213,7 +216,7 @@ function onKey(e) {
 
 export const pauseIfRunning = () => { if (G.state === 'run' && G.impl.pausable !== false) pause(); };
 // map clicks: a game that uses them gets the country; otherwise the map shows its tooltip
-export function onPick(c) { if (G.impl?.pick) { if (G.state === 'run') G.impl.pick(c); return true; } return false; }
+export function onPick(c) { if (G.impl?.pick) { if (G.state === 'run') { armClock(); G.impl.pick(c); } return true; } return false; }
 
 export function initGame(home) {
   goHome = home;
@@ -222,13 +225,15 @@ export function initGame(home) {
   $('#go').onclick = () => G.state === 'run' ? pause() : start();
   $('#skip').onclick = () => { if (G.state === 'run' && G.impl.skip) { G.impl.skip(); if (G.impl.typing ?? G.impl.input) $('#q').focus(); } };
   $('#give').onclick = () => finish('gaveup');
+  // clicking an answer (cards, sliders, drawing pad, continent buttons…) also starts the clock
+  for (const id of ['#prompt', '#list']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('button, input, canvas, .mc')) armClock(); });
   $('#next').onclick = goNext;
   $('#reset').onclick = newGame;
   $('#sum').onclick = e => { if (e.target.id === 'sum') closeSum(); };
   addEventListener('keydown', e => {
     if (e.key === 'Escape') closeSum();
     else if (G.state === 'run' && !$('#game').hidden && !$('#sum').classList.contains('on') && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'BUTTON') {
-      if (e.key === 'Enter' && pendingNext) { e.preventDefault(); goNext(); } else G.impl.key?.(e);
+      if (e.key === 'Enter' && pendingNext) { e.preventDefault(); goNext(); } else { if (G.impl.key) armClock(); G.impl.key?.(e); }
     }
   });
   const toggles = {

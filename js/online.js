@@ -180,3 +180,9 @@ async function pushNow() {
 }
 let pushTimer = 0;
 export function syncUp() { if (!sb || !me.profile) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => pushNow().catch(e => console.warn('sync', e)), 1500); }
+
+export async function allScores() {
+  const { data, error } = await sb.from('scores').select('user_id, board, value, total, seconds, profiles(username)').limit(5000);
+  if (error) throw error;
+  return data.map(r => ({ id: r.user_id, board: r.board, v: r.value, n: r.total, t: r.seconds, name: r.profiles?.username || 'Someone' }));
+}

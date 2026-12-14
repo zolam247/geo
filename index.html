@@ -43,12 +43,11 @@
   <div id="friendsDaily" class="panel"></div>
  </section>
  <section class="wrap panels">
-  <div id="board" class="panel"></div>
   <div id="history" class="panel"></div>
   <div id="cotd" class="panel"></div>
  </section>
  <section class="wrap"><div id="achievements" class="panel"></div>
-  <p class="foot">Type country names in English, French or 20+ other languages. Scores, history and achievements stay in this browser; the leaderboard is shared on claude.ai.</p>
+  <p class="foot">Type country names in English, French or 20+ other languages.</p>
  </section>
  </div>
 </main>
@@ -96,6 +95,15 @@
 <main id="room" class="screen" hidden>
  <header class="bar"><div class="wrap top"><button id="roomHome" class="ghost">← Leave room</button><h1>Head-to-head flags</h1><div class="stats"><span>Room <b id="roomCode"></b></span></div></div></header>
  <section class="wrap" id="roomBody"></section>
+</main>
+
+<main id="records" class="screen" hidden>
+ <section class="wrap rechead">
+  <h1>Leaderboards</h1>
+  <p class="lede">World records for every game — the fastest to name every country, flag and capital, and the best scores everywhere else.</p>
+  <div id="recRegions" class="chips" role="group" aria-label="Region"></div>
+ </section>
+ <section class="wrap" id="recordsBody"></section>
 </main>
 
 <main id="profile" class="screen" hidden>

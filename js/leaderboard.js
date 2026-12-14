@@ -69,3 +69,22 @@ export async function renderBoard(el, key, label, fmtScore) {
   rows.forEach(r => { r.name = (names[r.id] && names[r.id].name) || 'Someone'; });
   list(el, label, rows, fmtScore, me);
 }
+
+// Every player's best on every board, for the Leaderboard page: [{ id, name, board, v, n, t, me }]
+export async function allRecords() {
+  if (status === 'online') {
+    const rows = await online.allScores();
+    const myId = online.me.user?.id;
+    return rows.map(r => ({ ...r, me: r.id === myId }));
+  }
+  if (status === 'on') {
+    const out = [];
+    for (const d of docs) for (const [board, r] of Object.entries(d.b || {})) out.push({ id: d.id, board, v: r.v, n: r.n, t: r.t, me: d.id === me });
+    let names = {};
+    try { const ids = [...new Set(out.map(r => r.id))]; names = ids.length ? await user.profiles(ids) : {}; } catch (e) { names = {}; }
+    out.forEach(r => { r.name = (names[r.id] && names[r.id].name) || 'Someone'; });
+    return out;
+  }
+  return null; // no shared board here
+}
+export const boardStatus = () => status;
