@@ -6,8 +6,8 @@ export const TIMERS = [0, 5, 10, 15, 20, 30];
 export const G = {
   C: [], byId: {}, lookup: {}, flags: null, flagUrl: {},
   mode: 'type', region: 'World', timer: 15,
-  // interface follows the browser language; answers are accepted in any language
-  lang: /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en',
+  // interface is always English; answers are still accepted in any language
+  lang: 'en',
   pool: [], found: new Set(), missed: new Set(), revealed: false,
   queue: [], cur: null, tries: 0,
   state: 'idle', t0: 0, elapsed: 0, tick: null,
