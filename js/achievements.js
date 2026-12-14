@@ -1,7 +1,7 @@
 // Achievements: checked when a game ends, kept in this browser.
 import { CONTS, MODES, esc, store, history } from './state.js';
 import { toast } from './fx.js';
-import { dailyStreak } from './games/daily.js';
+import { dailyStreak, ONCE_A_DAY } from './state.js';
 
 const cont = ct => ({ id: 'all-' + ct.replace(' ', ''), icon: { Africa: '🦁', Asia: '🐉', Europe: '🏰', 'North America': '🦅', 'South America': '🦜', Oceania: '🐨' }[ct],
   name: ct + ' complete', desc: `Name every country in ${ct}`, test: (m, r, res) => m === 'type' && r === ct && res.v === res.n });
@@ -18,16 +18,15 @@ export const ACHIEVEMENTS = [
   { id: 'border', icon: '🛂', name: 'Border patrol', desc: 'Name every neighbour of a country with 6 or more', test: (m, r, res) => m === 'borders' && res.perfectBig },
   { id: 'speed', icon: '⏱️', name: 'Speed demon', desc: 'Get 20 right in a speed run', test: (m, r, res) => m === 'speed' && res.v >= 20 },
   { id: 'hl', icon: '📈', name: 'Higher ground', desc: 'Get 10 in a row at higher or lower', test: (m, r, res) => m === 'hl' && res.v >= 10 },
-  { id: 'chain', icon: '🔗', name: 'Chain gang', desc: 'Link 15 countries in a chain', test: (m, r, res) => m === 'chain' && res.v >= 15 },
+  { id: 'chain', icon: '🔗', name: 'Chain gang', desc: 'Link 10 countries in a chain', test: (m, r, res) => m === 'chain' && res.v >= 10 },
   { id: 'road', icon: '🧭', name: 'Road warrior', desc: 'Finish a road trip at par', test: (m, r, res) => m === 'road' && res.atPar },
-  { id: 'shape', icon: '🧩', name: 'Shape shifter', desc: 'Name 50 countries from their outline in one game', test: (m, r, res) => m === 'shapes' && res.v >= 50 },
+  { id: 'shape', icon: '🧩', name: 'Shape shifter', desc: 'Name all 10 outlines in an outline quiz', test: (m, r, res) => m === 'shapes' && res.v >= 10 },
   { id: 'sorter', icon: '🗂️', name: 'Continental', desc: 'Sort 30 countries in one continent sorter game', test: (m, r, res) => m === 'sorter' && res.v >= 30 },
   { id: 'pin', icon: '📍', name: 'Bullseye', desc: 'Score 8,000 points at Pin it', test: (m, r, res) => m === 'locate' && res.v >= 8000 },
-  { id: 'poly', icon: '🗣️', name: 'Polyglot', desc: 'Answer all 20 languages in a language quiz', test: (m, r, res) => m === 'language' && res.right === 20 },
+  { id: 'poly', icon: '🗣️', name: 'Polyglot', desc: 'Answer all 10 languages in a language quiz', test: (m, r, res) => m === 'language' && res.right === 10 },
   { id: 'census', icon: '👥', name: 'Census taker', desc: 'Score 8,000 points at population guess', test: (m, r, res) => m === 'popguess' && res.v >= 8000 },
   { id: 'artist', icon: '✏️', name: 'Steady hand', desc: 'Score 300 or more at Draw the border', test: (m, r, res) => m === 'draw' && res.v >= 300 },
-  { id: 'mind', icon: '🔮', name: 'Mind reader', desc: 'Solve the daily mystery on the first guess', test: (m, r, res) => m === 'daily' && res.win && res.v === 3 },
-  { id: 'devotee', icon: '📅', name: 'Daily devotee', desc: 'Play the daily mystery 7 days in a row', test: m => m === 'daily' && dailyStreak() >= 7 },
+  { id: 'devotee', icon: '📅', name: 'Daily devotee', desc: 'Play a daily game 7 days in a row', test: m => ONCE_A_DAY.has(m) && dailyStreak() >= 7 },
   { id: 'trotter', icon: '🗺️', name: 'Globetrotter', desc: 'Play every game at least once', test: () => MODES.every(x => history().some(h => h.m === x)) },
 ];
 

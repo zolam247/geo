@@ -1,7 +1,7 @@
 // Shared game state, constants and small helpers.
 export const CONTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
 export const CLASSIC = ['type', 'click', 'cap', 'rcap', 'flag'];
-export const EXTRA = ['daily', 'shapes', 'locate', 'borders', 'sorter', 'hl', 'draw', 'language', 'popguess', 'chain', 'speed', 'road'];
+export const EXTRA = ['shapes', 'locate', 'borders', 'sorter', 'hl', 'draw', 'language', 'popguess', 'chain', 'speed', 'road'];
 export const MODES = [...CLASSIC, ...EXTRA];
 export const ALL_MODES = [...MODES, 'explore'];
 export const TIMERS = [0, 5, 10, 15, 20, 30];
@@ -88,14 +88,24 @@ export function saveSettings() {
 }
 
 // Which settings each mode uses (the home menu greys out the rest).
-export const usesRegion = m => m !== 'daily';
+export const usesRegion = () => true;
 
 // Games you can play once a day (the same puzzle for everyone that day). Premium players can replay them.
-export const ONCE_A_DAY = new Set(['daily', 'shapes', 'draw', 'hl', 'popguess', 'chain', 'locate', 'borders', 'road', 'language']);
+export const ONCE_A_DAY = new Set(['shapes', 'draw', 'hl', 'popguess', 'chain', 'locate', 'borders', 'road', 'language']);
 export const playedToday = mode => !!store.get('plays:' + today(), {})[mode];
-export function markPlayed(mode) { const k = 'plays:' + today(), p = store.get(k, {}); p[mode] = Date.now(); store.set(k, p); }
+export function markPlayed(mode) {
+  const k = 'plays:' + today(), p = store.get(k, {}); p[mode] = Date.now(); store.set(k, p);
+  const log = store.get('dailyLog', {}); log[today()] = true; store.set('dailyLog', log); // for the daily streak
+}
+// Days in a row with at least one daily game played.
+export function dailyStreak() {
+  const log = store.get('dailyLog', {}); let n = 0; const d = new Date();
+  if (!log[today(d)]) d.setDate(d.getDate() - 1); // today not played yet: count up to yesterday
+  while (log[today(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
 export function untilTomorrow() { const n = new Date(), t = new Date(n); t.setHours(24, 0, 0, 0); const m = Math.round((t - n) / 60000); return `${Math.floor(m / 60)}h ${m % 60}m`; }
-export const usesTimer = m => CLASSIC.includes(m) || m === 'shapes';
+export const usesTimer = m => CLASSIC.includes(m);
 
 // Scores are kept per "board": the mode plus whichever settings it uses.
 export function boardKey(mode = G.mode, region = G.region, timer = G.timer) {

@@ -4,7 +4,7 @@ import { showResult } from './globe.js';
 import { ONCE_A_DAY, playedToday } from './state.js';
 import { progressOf } from './progress.js';
 import { renderAchievements } from './achievements.js';
-import { dailyStreak } from './games/daily.js';
+import { dailyStreak } from './state.js';
 import { store, today, seeded, num, flag } from './state.js';
 
 const I = {
@@ -63,8 +63,7 @@ function card(m) {
   const b = getBest(m), [title, desc] = INFO[m];
   let extra = b ? `Best: <em>${esc(scoreText(m, b))}</em>${b.t && m !== 'hl' && m !== 'daily' ? ' · ' + fmt(b.t) : ''}` : 'No record yet';
   if (m === 'explore') extra = 'Just for learning';
-  if (ONCE_A_DAY.has(m) && m !== 'daily') extra = (playedToday(m) ? 'Played today ✓ · ' : 'Once a day · ') + extra;
-  if (m === 'daily') { const done = store.get('daily:' + today(), null); extra = (done && (done.won || done.guesses.length >= 3) ? 'Played today ✓' : 'New puzzle today') + ` · 🔥 ${dailyStreak()}`; }
+  if (ONCE_A_DAY.has(m)) extra = (playedToday(m) ? 'Played today ✓ · ' : 'Once a day · ') + extra;
   return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
     <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small></button>`;
 }
@@ -139,7 +138,7 @@ export function initHome(onPlay, goHomeScreen) {
     if (b.id === 'exploreGames') { showView('games'); return; }
     if (b.id === 'weekly') { const w = weekly(); G.mode = w.mode; G.region = w.region; if (w.timer != null) G.timer = w.timer; saveSettings(); onPlay(); return; }
     if (b.id === 'play') { onPlay(); return; }
-    if (b.id === 'playDaily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
+    if (b.id === 'playDaily') { cat = 'daily'; store.set('homeCat', cat); $('#gsearch').value = ''; renderGames(); showView('daily'); return; }
     let sel;
     if (b.dataset.mode) { G.mode = b.dataset.mode; saveSettings(); onPlay(); return; }
     else if (b.dataset.region) { G.region = b.dataset.region; sel = `[data-region="${G.region}"]`; }
@@ -164,15 +163,17 @@ export async function renderOnline(handlers) {
       <form id="joinForm" class="form inline"><input name="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" required><button type="submit">Join</button></form>`
       : '<div class="row left"><button id="mpSign" class="primary">Sign in to play</button></div>'}`;
   const fd = $('#friendsDaily');
-  if (!signed) { fd.innerHTML = `<h2>Friends’ daily mystery</h2><p class="note">Sign in and follow friends to compare today’s mystery results.</p>`; }
+  const nDaily = ONCE_A_DAY.size;
+  if (!signed) { fd.innerHTML = `<h2>Friends’ daily games</h2><p class="note">Sign in and follow friends to see who played today’s daily games.</p>`; }
   else {
-    fd.innerHTML = `<h2>Friends’ daily mystery <small>today</small></h2><p class="note">Loading…</p>`;
+    fd.innerHTML = `<h2>Friends’ daily games <small>today</small></h2><p class="note">Loading…</p>`;
     online.friendsDaily(today()).then(rows => {
-      fd.innerHTML = `<h2>Friends’ daily mystery <small>today</small></h2><ol class="board">${rows.map(r => `<li class="${r.me ? 'me' : ''}"><span class="pos">${r.res ? (r.res.won ? '✓' : '✗') : '·'}</span><span class="who"></span><b>${r.res ? (r.res.won ? r.res.guesses + '/3' : 'X/3') : 'not played'}</b><small></small></li>`).join('')}</ol>
+      rows.sort((a, b) => b.played - a.played || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+      fd.innerHTML = `<h2>Friends’ daily games <small>today</small></h2><ol class="board">${rows.map(r => `<li class="${r.me ? 'me' : ''}"><span class="pos">${r.played >= nDaily ? '✓' : r.played ? '◐' : '·'}</span><span class="who"></span><b>${r.played} / ${nDaily}</b><small></small></li>`).join('')}</ol>
         ${rows.length < 2 ? '<p class="note">You aren’t following anyone yet.</p>' : ''}<div class="row left"><button id="addFriends">Add friends</button></div>`;
       fd.querySelectorAll('.who').forEach((s, i) => { s.textContent = rows[i].name + (rows[i].me ? ' (you)' : ''); });
       $('#addFriends').onclick = () => openAccount();
-    }).catch(() => { fd.innerHTML = '<h2>Friends’ daily mystery</h2><p class="note">Couldn’t load results right now.</p>'; });
+    }).catch(() => { fd.innerHTML = '<h2>Friends’ daily games</h2><p class="note">Couldn’t load results right now.</p>'; });
   }
   if ($('#mpSign')) $('#mpSign').onclick = () => openAccount('in');
   if ($('#mkRoom')) $('#mkRoom').onclick = handlers.create;
@@ -192,7 +193,7 @@ let cat = store.get('homeCat', 'all');
 function renderGames() {
   if (!CATS.some(([k]) => k === cat)) cat = 'all';
   $('#cats').innerHTML = CATS.map(([k, l]) => `<button role="tab" data-cat="${k}" aria-selected="${k === cat}">${esc(l)}</button>`).join('');
-  const all = ['daily', ...CLASSIC, 'explore', ...EXTRA.filter(m => m !== 'daily')];
+  const all = [...CLASSIC, 'explore', ...EXTRA];
   const inCat = CATS.find(([k]) => k === cat)[2];
   const q = ($('#gsearch').value || '').trim().toLowerCase();
   const shown = all.filter(m => (!inCat || inCat.includes(m)) && (!q || (INFO[m][0] + ' ' + INFO[m][1]).toLowerCase().includes(q)));

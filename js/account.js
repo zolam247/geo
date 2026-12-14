@@ -42,7 +42,7 @@ async function render() {
       <h3>Profile</h3>
       <form id="unameForm" class="form inline"><input name="u" value="${esc(m.profile.username)}" aria-label="Username" pattern="[A-Za-z0-9_]{3,20}" required><button type="submit">Rename</button></form>
       <label class="form"><span class="note">Home country — its flag is your avatar</span><select id="homeSel"><option value="">None</option>${G.C.slice().sort((a, b) => a.n.localeCompare(b.n)).map(c => `<option value="${c.id}" ${c.id === home ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>
-      <h3>Friends</h3><p class="note">Follow players by username to compare daily mystery results.</p>
+      <h3>Friends</h3><p class="note">Follow players by username to see who played today’s daily games.</p>
       <form id="friendForm" class="form inline"><input name="friend" placeholder="Friend’s username" aria-label="Friend’s username" required><button class="primary" type="submit">Add</button></form>
       <p id="accMsg" class="note" role="status"></p><ul id="friendList" class="flist"><li class="note">Loading…</li></ul>
       <h3>Password</h3><form id="pwForm" class="form inline"><input name="p" type="password" autocomplete="new-password" minlength="6" placeholder="New password" aria-label="New password" required><button type="submit">Change</button></form>

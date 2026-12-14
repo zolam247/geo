@@ -12,7 +12,7 @@ const ct = s => CT[s] || s;
 const FR = {
   // head bar, landing, games page
   'Games': 'Jeux', 'Daily': 'Quotidien', 'Leaderboard': 'Classement', 'Leaderboards': 'Classements', 'Profile': 'Profil', 'Sign in': 'Se connecter',
-  'Geography games': 'Jeux de géographie', 'Explore games →': 'Explorer les jeux →', 'Today’s mystery': 'Mystère du jour', 'Terle home': 'Accueil Terle',
+  'Geography games': 'Jeux de géographie', 'Explore games →': 'Explorer les jeux →', 'Today’s mystery': 'Mystère du jour', 'Today’s daily games': 'Jeux du jour', 'Friends’ daily games': 'Jeux du jour des amis', 'Sign in and follow friends to see who played today’s daily games.': 'Connectez-vous et suivez vos amis pour voir qui a joué aux jeux du jour.', 'Follow players by username to see who played today’s daily games.': 'Suivez des joueurs par leur nom pour voir qui a joué aux jeux du jour.', 'Play a daily game 7 days in a row': 'Jouez à un jeu quotidien 7 jours de suite', 'Perfect — 10 out of 10!': 'Parfait — 10 sur 10 !', 'Chain of 10 — complete!': 'Chaîne de 10 — terminée !', 'Link 10 countries in a chain': 'Reliez 10 pays dans une chaîne', 'Name all 10 outlines in an outline quiz': 'Trouvez les 10 contours d’un quiz des contours', 'Answer all 10 languages in a language quiz': 'Répondez aux 10 langues d’un quiz des langues', 'Terle home': 'Accueil Terle',
   'Globe showing your last results': 'Globe montrant vos derniers résultats', 'Main': 'Principal', 'Game categories': 'Catégories de jeux',
   'All games': 'Tous les jeux', 'Map': 'Carte', 'Flags and capitals': 'Drapeaux et capitales', 'Puzzles': 'Énigmes', 'Speed': 'Vitesse',
   'Search games…': 'Rechercher un jeu…', 'Search games': 'Rechercher un jeu', 'No games match your search.': 'Aucun jeu ne correspond à votre recherche.',
@@ -157,7 +157,7 @@ const P = [
   [/^(\d[\d\s,.]*) XP · (\d[\d\s,.]*) XP to level (\d+)(.*)$/, (m, a, b, l, rest) => `${a} XP · ${b} XP avant le niveau ${l}${rest.replace(' · playing since ', ' · joue depuis ')}`],
   [/^\+(\d+) XP$/, '+$1 XP'], [/^You reached level (\d+)$/, 'Vous avez atteint le niveau $1'],
   [/^from (.+)$/, 'de $1'],
-  [/^Round (\d+) of (\d+)$/, 'Manche $1 sur $2'],
+  [/^Round (\d+) of (\d+)$/, 'Manche $1 sur $2'], [/^(\d+) \/ (\d+) countries linked$/, '$1 / $2 pays reliés'],
   [/^Round (\d+) of (\d+) · (\d+) \/ (\d+) found$/, 'Manche $1 sur $2 · $3 / $4 trouvés'],
   [/^Round (\d+) of (\d+) · (\d+) (countries fit|country fits) — the more niche your answer, the better$/, 'Manche $1 sur $2 · $3 pays possibles — plus c’est rare, mieux c’est'],
   [/^Round (\d+) of (\d+) · up to (\d+) points — closer is better$/, 'Manche $1 sur $2 · jusqu’à $3 points — plus c’est près, mieux c’est'],

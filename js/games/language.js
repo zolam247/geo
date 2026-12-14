@@ -1,9 +1,9 @@
 // Language quiz: a language appears; name any country where it is an official language.
-// The more niche your answer — the smaller the country among those that speak it — the more points. 20 rounds, no clock.
+// The more niche your answer — the smaller the country among those that speak it — the more points. 10 rounds, no clock.
 import { G, $, esc, name, shuffle, num } from '../state.js';
 import { ctxRef } from './ctx.js';
 
-const ROUNDS = 20;
+const ROUNDS = 10;
 const ctx = () => ctxRef.ctx;
 let rounds = [], i = -1, cur = null, log = [], total = 0, answered = false;
 

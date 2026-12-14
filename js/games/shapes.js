@@ -1,9 +1,9 @@
 // Outline quiz: a country's shape appears, type its name. Up to 3 hints per shape.
 import { G, $, esc, name, flag, shuffle } from '../state.js';
 import { ctxRef } from './ctx.js';
-import { timePick } from './classic.js';
 
 const ctx = () => ctxRef.ctx;
+const ROUNDS = 10;
 let queue = [], cur = null, tries = 0, hints = 0, hintsUsed = 0, total = 0;
 const HINTS = [
   c => `It’s in <b>${esc(c.ct)}</b>.`,
@@ -37,10 +37,10 @@ function drawList() {
 
 const game = {
   map: false, title: 'Outline quiz', placeholder: 'Type the country…', input: true, skipBtn: true, autoStart: false, rate: true, revealAll: false,
-  limit: () => G.timer * 60, time: timePick,
+  noClock: true, // 10 shapes, no timer
   score: () => `<b>${G.found.size}</b> / ${total}`,
-  setup() { queue = []; cur = null; hintsUsed = 0; total = G.pool.filter(c => !c.dot).length; drawList(); },
-  start() { queue = shuffle(G.pool.filter(c => !c.dot), G.rng); next(); },
+  setup() { queue = []; cur = null; hintsUsed = 0; total = Math.min(ROUNDS, G.pool.filter(c => !c.dot).length); drawList(); },
+  start() { queue = shuffle(G.pool.filter(c => !c.dot), G.rng).slice(0, ROUNDS); next(); },
   input(v, raw, el) {
     if (!cur || G.lookup[v] !== cur) return;
     el.value = ''; ctx().say(`✓ ${name(cur)}${hints ? ` (with ${hints} ${hints === 1 ? 'hint' : 'hints'})` : ''}`); ctx().hit(cur); drawList(); next();

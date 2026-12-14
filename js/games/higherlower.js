@@ -3,6 +3,7 @@ import { G, $, esc, name, flag, pick, num, LOC } from '../state.js';
 import { ctxRef } from './ctx.js';
 
 const ctx = () => ctxRef.ctx;
+const ROUNDS = 10;
 let a = null, b = null, metric = 'pop', answered = false, streak = 0, wait = 0, seen = [];
 const val = (c, m = metric) => m === 'pop' ? c.pop : c.area;
 const fmtVal = (c, m = metric) => m === 'pop' ? num(c.pop) + ' people' : Math.round(c.area).toLocaleString(LOC()) + ' km²';
@@ -30,7 +31,8 @@ function choose(side) {
   if (right) {
     streak++; G.streak = streak; G.bestStreak = streak; G.found.add(pickC.id); ctx().good(); ctx().stats();
     ctx().say(`✓ ${name(pickC)}: ${fmtVal(pickC)} vs ${fmtVal(other)}`);
-    ctx().waitNext(() => newPair(true));
+    if (streak >= ROUNDS) ctx().waitNext(() => ctx().finish('complete'), 'See results →');
+    else ctx().waitNext(() => newPair(true));
   } else {
     G.missed.add(pickC.id); ctx().shake();
     ctx().say(`✗ ${name(other)} has ${fmtVal(other)}; ${name(pickC)} has ${fmtVal(pickC)}.`);
@@ -41,8 +43,8 @@ function choose(side) {
 const game = {
   map: false, // not needed to play
   title: 'Higher or lower', noClock: true, input: false, autoStart: false, pausable: false, streak: false, timed: false,
-  score: () => `<b>${streak}</b> in a row`,
-  bestText: b => `${b.v} in a row`,
+  score: () => `<b>${streak}</b> / ${ROUNDS}`,
+  bestText: b => `${b.v} / ${ROUNDS}`,
   globeTotal: () => streak + 1,
   setup() { clearTimeout(wait); a = b = null; streak = 0; seen = []; answered = false; ctx().list.innerHTML = '<p class="note">Populations are World Bank figures for 2018.</p>'; },
   start() { newPair(false); },
@@ -53,8 +55,8 @@ const game = {
   labels: () => a && b ? [a.id, b.id] : [],
   end() { clearTimeout(wait); },
   result() {
-    return { v: streak, n: 0, frac: Math.min(1, streak / 20), headline: `${streak} in a row`, title: streak ? `${streak} in a row!` : 'Unlucky!',
-      rank: streak >= 20 ? 'Statistician' : streak >= 10 ? 'Analyst' : streak >= 5 ? 'Good instincts' : 'Coin flipper',
+    return { v: streak, n: ROUNDS, frac: streak / ROUNDS, headline: `${streak} / ${ROUNDS}`, title: streak >= ROUNDS ? 'Perfect — 10 out of 10!' : streak ? `${streak} in a row!` : 'Unlucky!',
+      rank: streak >= 10 ? 'Statistician' : streak >= 7 ? 'Analyst' : streak >= 5 ? 'Good instincts' : 'Coin flipper',
       stats: [[String(streak), 'Streak']] };
   },
 };

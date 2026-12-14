@@ -104,9 +104,9 @@ export async function submitDaily(day, guesses, won, grid) {
 }
 export async function friendsDaily(day) {
   const list = await follows(), ids = [me.user.id, ...list.map(f => f.id)];
-  const { data } = await sb.from('daily_results').select('user_id, guesses, won').eq('day', day).in('user_id', ids);
-  const by = Object.fromEntries((data || []).map(r => [r.user_id, r]));
-  return [{ id: me.user.id, name: me.profile.username, me: true }, ...list].map(p => ({ ...p, res: by[p.id] || null }));
+  const { data } = await sb.from('daily_plays').select('user_id, mode').eq('day', day).in('user_id', ids);
+  const by = {}; for (const r of data || []) by[r.user_id] = (by[r.user_id] || 0) + 1;
+  return [{ id: me.user.id, name: me.profile.username, me: true }, ...list].map(p => ({ ...p, played: by[p.id] || 0 }));
 }
 
 /* ---------- head-to-head ---------- */

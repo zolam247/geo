@@ -6,7 +6,6 @@ import { confetti } from './fx.js';
 import { checkAchievements } from './achievements.js';
 import { submitScore } from './leaderboard.js';
 import classic from './games/classic.js';
-import daily from './games/daily.js';
 import borders from './games/borders.js';
 import hl from './games/higherlower.js';
 import chain from './games/chain.js';
@@ -26,7 +25,7 @@ import { ONCE_A_DAY, playedToday, markPlayed, untilTomorrow, seeded, today, hist
 import { openPremium } from './account.js';
 import { ctxRef } from './games/ctx.js';
 
-export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess, draw };
+export const GAMES = { ...classic, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess, draw };
 
 const list = $('#list');
 let goHome = () => {};

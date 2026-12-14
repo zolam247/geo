@@ -2,7 +2,7 @@
 import { G, $, CONTS, esc, fmt, store, history, flag, name, LOC } from './state.js';
 import { progressOf } from './progress.js';
 import { ACHIEVEMENTS, unlocked } from './achievements.js';
-import { dailyStreak } from './games/daily.js';
+import { dailyStreak } from './state.js';
 import { INFO, scoreText } from './home.js';
 import * as online from './online.js';
 import { openAccount } from './account.js';

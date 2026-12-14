@@ -2,6 +2,7 @@
 import { G, $, esc, name, firstLetter, lastLetter, store } from '../state.js';
 import { ctxRef } from './ctx.js';
 
+const ROUNDS = 10;
 const turn = () => store.get('chainSecs', 20); // seconds per link
 const ctx = () => ctxRef.ctx;
 let chain = [], need = null, turnStart = 0;
@@ -22,8 +23,8 @@ const game = {
   map: false, // not needed to play
   title: 'Country chain', placeholder: 'Type a country…', input: true, autoStart: true, pausable: false, streak: false,
   time: { label: 'Per link', options: [[10, '10 seconds'], [20, '20 seconds'], [30, '30 seconds'], [60, '1 minute']], get: () => turn(), set: v => store.set('chainSecs', +v) },
-  score: () => `<b>${chain.length}</b> linked`,
-  bestText: b => `${b.v} linked`,
+  score: () => `<b>${chain.length}</b> / ${ROUNDS}`,
+  bestText: b => `${b.v} / ${ROUNDS}`,
   clock(s) { if (G.state !== 'run') return { text: turn() + 's' }; const r = Math.max(0, turn() - (s - turnStart)); return { text: Math.ceil(r) + 's', low: r <= 5 }; },
   tick(s) { if (s - turnStart >= turn()) ctx().finish('timeup'); },
   globeTotal: () => chain.length,
@@ -39,15 +40,16 @@ const game = {
     need = lastLetter(c); turnStart = ctx().now();
     ctx().say(`✓ ${name(c)} — now ${need.toUpperCase()}`);
     show(); drawChain();
-    if (!left().length) ctx().finish('complete');
+    if (chain.length >= ROUNDS) ctx().finish('full');
+    else if (!left().length) ctx().finish('complete');
   },
   enter() { ctx().say('No match — check the spelling.'); ctx().shake(); },
   end() { show(); },
   result(why) {
     const n = chain.length;
-    return { v: n, n: 0, frac: Math.min(1, n / 25), headline: `${n} countries linked`,
-      title: why === 'complete' ? `No countries left starting with ${need.toUpperCase()} — chain complete!` : why === 'timeup' ? 'Out of time!' : 'Chain ended',
-      rank: n >= 30 ? 'Chain master' : n >= 15 ? 'Linguist' : n >= 8 ? 'Linker' : 'Beginner',
+    return { v: n, n: ROUNDS, frac: n / ROUNDS, headline: `${n} / ${ROUNDS} countries linked`,
+      title: why === 'full' ? 'Chain of 10 — complete!' : why === 'complete' ? `No countries left starting with ${need.toUpperCase()} — chain complete!` : why === 'timeup' ? 'Out of time!' : 'Chain ended',
+      rank: n >= 10 ? 'Chain master' : n >= 7 ? 'Linguist' : n >= 4 ? 'Linker' : 'Beginner',
       stats: [[String(n), 'Chain length'], [n ? name(G.byId[chain[n - 1]]) : '—', 'Last country']] };
   },
 };
