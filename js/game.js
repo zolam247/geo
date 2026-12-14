@@ -18,10 +18,11 @@ import locate from './games/locate.js';
 import explore from './games/explore.js';
 import memory from './games/memory.js';
 import language from './games/language.js';
+import popguess from './games/popguess.js';
 import { blip, soundOn, setSound } from './sound.js';
 import { ctxRef } from './games/ctx.js';
 
-export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, memory, language };
+export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, memory, language, popguess };
 
 const list = $('#list');
 let goHome = () => {};

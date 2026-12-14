@@ -14,8 +14,16 @@ A home menu with a spinning globe lets you pick the mode, region, timer and lang
 - **Country chain** – each country must start with the last letter of the previous one; 20 seconds per link.
 - **Speed run** – 60 seconds of mixed flag and capital questions.
 - **Road trip** – connect two countries by naming the neighbours in between, within a guess limit.
+- **Outline quiz** – name countries from their shape.
+- **Pin it** – click where a country is; points for how close you get.
+- **Continent sorter** – 60 seconds to put countries on their continent.
+- **Flag memory** – match flag cards to country names in as few moves as possible.
+- **Language quiz** – name a country where each language is official.
+- **Population guess** – slide to a country's population; closer scores more.
+- **Explore the map** – no score: every country labelled, click for a fact card.
 
 ## Features
+- Optional sound effects, a country of the day, and a stats strip on the home page.
 - Fact cards on hover: flag, capital, population, area, languages, currency.
 - Real flag proportions; territories (Greenland, Western Sahara, Puerto Rico…) light up with their country.
 - Rank titles, confetti, 21 achievements, copyable share text for every result.

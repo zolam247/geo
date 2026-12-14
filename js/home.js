@@ -23,6 +23,7 @@ const I = {
   memory: '<rect x="4" y="8" width="14" height="24" rx="3"/><rect x="22" y="8" width="14" height="24" rx="3"/><path d="M8 14h6M8 18h6"/><path d="M29 17v6"/>',
   language: '<path d="M6 8h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H16l-7 6v-6H6a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/><path d="M10 15h14M10 20h9"/>',
   explore: '<circle cx="18" cy="18" r="11"/><path d="M26 26l9 9M13 18h10M18 13v10"/>',
+  popguess: '<circle cx="13" cy="12" r="5"/><circle cx="27" cy="12" r="5"/><path d="M4 30c1-6 5-9 9-9s8 3 9 9M18 30c1-6 5-9 9-9s8 3 9 9"/>',
   road: '<circle cx="8" cy="31" r="3"/><circle cx="32" cy="9" r="3"/><path d="M10 29c6-6 2-10 8-14s8-2 12-4" stroke-dasharray="3 3"/>',
 };
 export const INFO = {
@@ -42,6 +43,7 @@ export const INFO = {
   memory: ['Flag memory', 'Turn over cards and match each flag with its country.'],
   language: ['Language quiz', 'Name a country where each language is official.'],
   explore: ['Explore the map', 'No score, no clock: every country labelled, with fact cards.'],
+  popguess: ['Population guess', 'Slide to how many people live in each country. Closer scores more.'],
   road: ['Road trip', 'Connect two countries through the neighbours in between.'],
 };
 const scoreText = (m, b) => {
@@ -49,7 +51,7 @@ const scoreText = (m, b) => {
   if (m === 'hl') return `${b.v} in a row`;
   if (m === 'chain') return `${b.v} linked`;
   if (m === 'speed') return `${b.v} correct`;
-  if (m === 'road' || m === 'locate') return `${b.v.toLocaleString('en')} pts`;
+  if (m === 'road' || m === 'locate' || m === 'popguess') return `${b.v.toLocaleString('en')} pts`;
   if (m === 'sorter') return `${b.v} right`;
   if (m === 'memory') return `${Math.max(0, 100 - b.v)} moves`;
   return `${b.v}/${b.n}`;
@@ -95,13 +97,13 @@ function countryOfDay() {
 
 export function renderHome() {
   heroStats(); countryOfDay();
-  $('#modes').innerHTML = CLASSIC.map(card).join('');
-  $('#games').innerHTML = [...EXTRA, 'explore'].map(card).join('');
+  $('#modes').innerHTML = [...CLASSIC, 'explore'].map(card).join('');
+  $('#games').innerHTML = EXTRA.map(card).join('');
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
   $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}" ${reg ? '' : 'disabled'}>${esc(r === 'World' ? 'Whole world' : r)}</button>`).join('');
   $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}" ${tim ? '' : 'disabled'}>${m ? m + ' min' : 'Stopwatch'}</button>`).join('');
   $('#regionNote').textContent = reg ? '' : 'The daily mystery is the same for everyone, worldwide.';
-  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', memory: 'No clock — fewest moves wins.', explore: 'No clock, no score.', language: '20 seconds per language.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
+  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', memory: 'No clock — fewest moves wins.', explore: 'No clock, no score.', popguess: 'No clock — 10 guesses.', language: '20 seconds per language.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
   $('#play2').textContent = `Play ${INFO[G.mode][0]} →`;
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
