@@ -1,31 +1,34 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Name every country</title>
-<meta name="claude:search" content="A space-themed set of world geography games. A home menu with a glowing globe that shows your last results offers map quizzes (type every country, click on the map, capitals, reverse capitals, flags) and more games: a daily mystery country with distance hints, borders, higher or lower, country chain, a 60-second speed run and a road trip between neighbours. Fact cards, achievements, confetti, score history, a shared leaderboard and copyable results.">
+<title>Terle</title>
+<meta name="claude:search" content="Terle is a space-themed set of world geography games. A landing page with a glowing globe leads to a games page with tabs and search: type every country, click on the map, capitals, flags, outlines, draw a border, pin it, borders, a daily mystery country, higher or lower, language and population quizzes, a country chain, speed runs and road trips. Profiles, XP and levels, achievements, a weekly challenge and leaderboards.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%231b3a86' stroke='%235ee7ff' stroke-width='4'/%3E%3Cpath d='M14 26c8-6 14 2 20-3s10-6 16 0M12 40c10 4 16-4 24 0s10 2 16-2' stroke='%233ddc84' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head><body>
 <canvas id="stars" aria-hidden="true"></canvas>
 
-<main id="home" class="screen">
- <nav class="topnav" aria-label="Main">
+<nav class="topnav" aria-label="Main">
   <div class="wrap navin">
-   <button class="brand" data-nav="top" aria-label="Name every country, top of page"><span class="dot"></span><span class="bname">Name every country</span></button>
+   <button class="brand" data-nav="top" aria-label="Terle home"><span class="dot"></span><span class="bname">Terle</span></button>
    <div class="navlinks"><button data-nav="games">Games</button><button data-nav="daily">Daily</button><button data-nav="board">Leaderboard</button><button id="profileBtn">Profile</button></div>
    <button id="accountBtn" class="pill" hidden>Sign in</button>
   </div>
- </nav>
- <section class="hero wrap" id="top">
-  <div class="globe-box"><canvas id="globe" aria-label="Globe showing your last results"></canvas></div>
-  <div class="hero-text">
-   <h1>Name every country</h1>
-   <p class="lede" id="heroLine">197 countries. Seventeen games.</p>
-   <div class="herobtns"><button id="play" class="cta">Play</button><button id="playDaily" class="ghost">Today’s mystery →</button></div>
+</nav>
+
+<main id="home" class="screen">
+ <section id="landing" class="landing wrap">
+  <div class="globe-box big"><canvas id="globe" aria-label="Globe showing your last results"></canvas></div>
+  <div class="land-text">
+   <p class="kicker">Geography games</p>
+   <h1>Terle</h1>
+   <p class="lede" id="heroLine">Name every country, flag, capital and border.</p>
+   <div class="herobtns"><button id="exploreGames" class="cta">Explore games →</button><button id="playDaily" class="ghost">Today’s mystery</button></div>
    <p id="globeCap"></p>
+   <div id="heroStats" class="hstrip"></div>
   </div>
-  <div id="heroStats" class="hstrip"></div>
  </section>
+ <div id="gamesPage" hidden>
  <section class="wrap"><button id="weekly" class="weekly"></button></section>
  <section class="wrap setup" id="gamesSec">
   <div class="gamebar">
@@ -47,6 +50,7 @@
  <section class="wrap"><div id="achievements" class="panel"></div>
   <p class="foot">Type country names in English, French or 20+ other languages. Scores, history and achievements stay in this browser; the leaderboard is shared on claude.ai.</p>
  </section>
+ </div>
 </main>
 
 <main id="game" class="screen" hidden>

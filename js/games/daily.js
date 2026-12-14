@@ -105,7 +105,7 @@ const game = {
   },
   result(why) {
     const n = guesses.length;
-    const share = `🌍 Mystery country ${day} — ${won ? n : 'X'}/${MAX}\n` + guesses.map(id => {
+    const share = `🌍 Terle mystery country ${day} — ${won ? n : 'X'}/${MAX}\n` + guesses.map(id => {
       const c = G.byId[id], p = pct(c); return c === target ? '🟩🟩🟩🟩🟩 🎉' : `${squares(p)} ${arrow(bearing(c.ll, target.ll))}`;
     }).join('\n');
     return { v: won ? MAX + 1 - n : 0, n: MAX, win: won, frac: won ? 1 - (n - 1) / MAX : 0,

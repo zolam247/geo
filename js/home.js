@@ -100,10 +100,9 @@ function countryOfDay() {
 
 export function renderHome() {
   heroStats(); countryOfDay();
-  $('#play').textContent = `Play ${INFO[G.mode][0]}`;
   renderGames(); renderWeekly();
   const pr = progressOf();
-  $('#heroLine').textContent = `197 countries. ${[...CLASSIC, 'explore', ...EXTRA].length} ways to find out how well you know them.`;
+  $('#heroLine').textContent = `Name every country, flag, capital and border — ${[...CLASSIC, 'explore', ...EXTRA].length} geography games.`;
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
@@ -117,16 +116,29 @@ export function renderLeaderboard() {
   renderBoard($('#board'), boardKey(), label, b => scoreText(G.mode, b));
 }
 
-export function initHome(onPlay) {
+// The home screen has two views: the landing page (globe, Explore games) and the games page.
+let view = 'landing', toHome = () => {};
+export const homeView = () => view;
+export function showView(v, anchor) {
+  view = v;
+  $('#landing').hidden = v !== 'landing'; $('#gamesPage').hidden = v !== 'games';
+  document.querySelectorAll('.navlinks [data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === v ? 'page' : 'false'));
+  if (anchor) setTimeout(() => $(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); else scrollTo(0, 0);
+}
+export function initHome(onPlay, goHomeScreen) {
+  toHome = goHomeScreen;
+  $('.topnav').addEventListener('click', e => {
+    const b = e.target.closest('[data-nav]'); if (!b) return;
+    const n = b.dataset.nav;
+    if (n === 'daily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
+    toHome();
+    if (n === 'top') showView('landing'); else if (n === 'games') showView('games'); else if (n === 'board') showView('games', '#board');
+  });
   $('#gsearch').addEventListener('input', renderGames);
   $('#home').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.cat) { cat = b.dataset.cat; store.set('homeCat', cat); renderGames(); return; }
-    if (b.dataset.nav) {
-      const n = b.dataset.nav;
-      if (n === 'daily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
-      const t = { top: '#top', games: '#gamesSec', board: '#board' }[n]; $(t)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
-    }
+    if (b.id === 'exploreGames') { showView('games'); return; }
     if (b.id === 'weekly') { const w = weekly(); G.mode = w.mode; G.region = w.region; if (w.timer != null) G.timer = w.timer; saveSettings(); onPlay(); return; }
     if (b.id === 'play') { onPlay(); return; }
     if (b.id === 'playDaily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }

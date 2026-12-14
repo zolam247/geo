@@ -179,7 +179,7 @@ export function finish(why) {
 /* ---------- summary ---------- */
 function summary(res, isBest, unlocked) {
   const rank = res.rank ?? rankFor(res.frac ?? 0);
-  const shareText = res.share || `🌍 ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
+  const shareText = res.share || `🌍 Terle · ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
   $('#sumbox').innerHTML = `<p class="rank">${esc(rank)}</p><h2>${esc(res.title)}</h2>${isBest ? '<span class="nb">New best!</span>' : ''}
     <p class="xpline">+${res.xp} XP</p>
     <div class="big">${(res.stats || []).map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>

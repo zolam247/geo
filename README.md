@@ -1,6 +1,6 @@
-# Name every country
+# Terle
 
-A browser geography quiz covering 197 countries (UN members plus Vatican City, Palestine, Kosovo and Taiwan).
+Terle is a browser geography game site covering 197 countries (UN members plus Vatican City, Palestine, Kosovo and Taiwan).
 
 A home menu with a spinning globe lets you pick the mode, region, timer and language; the game itself uses a dark, space-style map.
 

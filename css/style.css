@@ -419,6 +419,17 @@ small.pts{font-size:11px;color:var(--amber);font-weight:700}
 #gsearch{flex:0 1 280px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:rgba(4,8,24,.7);padding:0 18px;font-size:16px}
 .modes.four .mode[data-mode=daily]{background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(94,231,255,.06));border-color:rgba(255,200,87,.45)}
 @media(max-width:860px){.hero{grid-template-columns:1fr;text-align:center;justify-items:center}.hero .globe-box{width:200px}.hero #globeCap{text-align:center}.navlinks{display:none}.weekly{grid-template-columns:auto 1fr}.wkbest,.wkgo{grid-column:2}}
-@media(max-width:860px){.hero .hero-text{order:0}.hero .globe-box{order:-1}.hero .hstrip{order:1}.navlinks{display:flex;margin-inline:auto 0}.navlinks button:not(#profileBtn){display:none}}
+@media(max-width:860px){.hero .hero-text{order:0}.hero .globe-box{order:-1}.hero .hstrip{order:1}.navlinks{display:flex;margin-inline:auto 0}.navlinks button:not(#profileBtn):not([data-nav=games]){display:none}}
 .navin button{white-space:nowrap}
-@media(max-width:480px){.bname{display:none}}
+
+
+/* ---------- Terle landing page ---------- */
+.landing{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:40px;min-height:calc(100vh - 61px);padding-block:24px}
+.globe-box.big{width:100%;max-width:640px}
+.land-text h1{font-size:clamp(72px,11vw,148px);font-weight:800;letter-spacing:-.03em;line-height:.95;background:linear-gradient(180deg,#fff 35%,#9fb4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.land-text .lede{font-size:clamp(18px,2vw,22px);color:var(--mute);font-weight:300;margin:16px 0 28px;max-width:30ch}
+.land-text #globeCap{position:static;text-align:start;margin:16px 0 0}
+.land-text .hstrip{margin-top:28px}
+.navlinks button[aria-current=page]{color:var(--ink);background:rgba(94,231,255,.12)}
+#gamesPage{padding-top:8px}
+@media(max-width:860px){.landing{grid-template-columns:1fr;text-align:center;min-height:0;gap:8px}.globe-box.big{max-width:min(380px,85vw)}.land-text .lede{margin-inline:auto}.land-text #globeCap{text-align:center}}

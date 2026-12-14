@@ -1,6 +1,6 @@
 // Boot: load data, wire the home menu, the games, accounts and rooms, and switch between screens.
 import { G, $, norm, loadSettings } from './state.js';
-import { initHome, renderHome, renderLeaderboard, renderOnline } from './home.js';
+import { initHome, renderHome, renderLeaderboard, renderOnline, showView, homeView } from './home.js';
 import { initGame, newGame, pauseIfRunning, onPick } from './game.js';
 import { initMap } from './map.js';
 import { initGlobe, startSpin, stopSpin, drawStars } from './globe.js';
@@ -16,6 +16,7 @@ addEventListener('resize', () => { clearTimeout(drawStars.t); drawStars.t = setT
 let mapStarted = false;
 function show(screen) {
   for (const s of ['home', 'game', 'room', 'profile']) $('#' + s).hidden = screen !== s;
+  $('.topnav').hidden = screen === 'game' || screen === 'room'; // the head bar shows on the home and profile screens
   try { location.hash = screen === 'game' ? 'play' : ''; } catch (e) { /* not allowed here */ }
   scrollTo(0, 0);
 }
@@ -24,7 +25,8 @@ const onlineHandlers = {
   join: code => joinRoom(code, () => { stopSpin(); show('room'); }),
 };
 function refreshHome() { renderHome(); renderOnline(onlineHandlers); }
-function goHome() { pauseIfRunning(); show('home'); refreshHome(); startSpin(); }
+function goHome() { pauseIfRunning(); show('home'); if (homeView() === 'landing') showView('games'); refreshHome(); startSpin(); }
+function toHomeScreen() { if ($('#home').hidden) { pauseIfRunning(); show('home'); refreshHome(); startSpin(); } }
 function play() {
   stopSpin(); show('game'); newGame();
   if (!mapStarted) {
@@ -43,7 +45,7 @@ async function boot() {
     for (const a of c.al) { const k = norm(a); if (k.length > 1 && !G.lookup[k]) G.lookup[k] = c; }
   }
   for (const c of C) for (const a of [c.n, c.fr]) G.lookup[norm(a)] = c; // own names always win
-  initHome(play);
+  initHome(play, toHomeScreen);
   initGame(goHome);
   initRooms(goHome);
   const openProfile = id => { stopSpin(); show('profile'); renderProfile(id || null); };
@@ -54,7 +56,7 @@ async function boot() {
   renderHome();
   initGlobe().then(renderHome).catch(() => {});
   fetch('data/flags.json').then(r => r.json()).then(j => { G.flags = j; if (!$('#home').hidden) renderHome(); }).catch(() => {});
-  if (location.hash === '#play') play(); else show('home');
+  if (location.hash === '#play') play(); else { show('home'); showView('landing'); }
   // accounts and the shared leaderboard (Supabase on the public site, the artifact database on claude.ai)
   try { await initOnline(); } catch (e) { console.warn('Online features unavailable', e); }
   initAccount();
