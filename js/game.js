@@ -150,7 +150,7 @@ function summary(res, isBest, unlocked) {
     <div class="big">${(res.stats || []).map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     ${res.html || ''}
     ${unlocked.length ? `<h3>Achievements unlocked</h3><div class="badges small">${unlocked.map(a => `<div class="badge on"><i>${a.icon}</i><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`).join('')}</div>` : ''}
-    ${res.listTitle ? `<h3>${esc(res.listTitle)}</h3><p class="ms">${res.list.length ? res.list.map(esc).join(' · ') : 'Nothing missed — perfect!'}</p>` : ''}
+    ${res.listTitle ? (res.list.length > 25 ? `<details class="mlist"><summary>${esc(res.listTitle)} — show all</summary><p class="ms">${res.list.map(esc).join(' · ')}</p></details>` : `<h3>${esc(res.listTitle)}</h3><p class="ms">${res.list.length ? res.list.map(esc).join(' · ') : 'Nothing missed — perfect!'}</p>`) : ''}
     <h3>Share</h3><pre class="share" id="shareText">${esc(shareText)}</pre>
     <div class="row"><button id="sHome">Home</button><button id="sCopy">Copy result</button><button id="sClose">Close</button><button id="sAgain" class="primary">${esc(res.againLabel || 'Play again')}</button></div>`;
   $('#sum').classList.add('on');
