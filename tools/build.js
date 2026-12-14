@@ -24,6 +24,14 @@ const cnt={};res.forEach(r=>new Set(r.al.map(norm)).forEach(k=>cnt[k]=(cnt[k]||0
 res.forEach(r=>{const seen=new Set();r.al=r.al.filter(a=>{const k=norm(a);if(k.length<2||seen.has(k))return false;seen.add(k);return cnt[k]===1||own[k]===r.id})});
 fs.writeFileSync(path.join(out,'countries.json'),'[\n'+res.map(r=>JSON.stringify(r)).join(',\n')+'\n]');
 const flags={};
-for(const a of res){let s=fs.readFileSync(require.resolve('flag-icons/flags/4x3/'+a.c2+'.svg'),'utf8');flags[a.c2]=s.replace(/\s*\n\s*/g,' ').replace(/<!--.*?-->/gs,'');}
+// Flags in their real proportions (svg-country-flags), falling back to flag-icons (4:3).
+for(const a of res){
+  let s;try{s=fs.readFileSync(require.resolve('svg-country-flags/svg/'+a.c2+'.svg'),'utf8')}catch(e){s=fs.readFileSync(require.resolve('flag-icons/flags/4x3/'+a.c2+'.svg'),'utf8')}
+  s=s.replace(/<\?xml.*?\?>/s,'').replace(/<!--.*?-->/gs,'').replace(/\s*\n\s*/g,' ').trim();
+  // give the root an explicit size so <img> keeps the flag's aspect ratio
+  s=s.replace(/<svg\b[^>]*>/,tag=>{const vb=/viewBox="([^"]+)"/.exec(tag);if(!vb)return tag;const [, , w,h]=vb[1].trim().split(/[\s,]+/).map(Number);
+    tag=tag.replace(/\s(width|height)="[^"]*"/g,'');return tag.replace('<svg','<svg width="'+(300*w/h).toFixed(1)+'" height="300" preserveAspectRatio="none"')});
+  flags[a.c2]=s;
+}
 fs.writeFileSync(path.join(out,'flags.json'),JSON.stringify(flags));
 console.log(res.length,'countries');

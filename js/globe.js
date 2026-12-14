@@ -1,7 +1,17 @@
 // Spinning globe on the home screen, plus the starfield behind every screen.
-import { $, store } from './state.js';
+import { $ } from './state.js';
 
-let land = null, timer = null, rot = [20, -18], dragging = false;
+let land = null, timer = null, rot = [20, -18], dragging = false, target = null;
+let found = new Set(), missed = new Set();
+// rotation that faces each region
+const FACE = { Africa: [-18, -2], Asia: [-90, -32], Europe: [-15, -50], 'North America': [95, -40], 'South America': [60, 18], Oceania: [-150, 18] };
+
+// Colour the globe with a saved result and turn it toward the region.
+export function showResult(r, region) {
+  found = new Set(r ? r.found : []); missed = new Set(r ? r.missed : []);
+  target = FACE[region] || null;
+  startSpin();
+}
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function initGlobe() {
@@ -9,7 +19,7 @@ export async function initGlobe() {
   land = topojson.feature(topo, topo.objects.countries).features;
   const canvas = $('#globe');
   d3.select(canvas).call(d3.drag()
-    .on('start', () => { dragging = true; canvas.style.cursor = 'grabbing'; })
+    .on('start', () => { dragging = true; target = null; canvas.style.cursor = 'grabbing'; })
     .on('drag', e => { rot = [rot[0] + e.dx * .35, Math.max(-60, Math.min(60, rot[1] - e.dy * .35))]; draw(); })
     .on('end', () => { dragging = false; canvas.style.cursor = ''; }));
   new ResizeObserver(draw).observe(canvas);
@@ -17,12 +27,19 @@ export async function initGlobe() {
 }
 
 export function startSpin() {
-  if (!land || timer) { draw(); return; }
+  if (!land) return;
+  if (timer) { draw(); return; }
   let last = 0;
   timer = d3.timer(el => {
-    if (!still && !dragging) rot[0] += (el - last) * .008;
-    last = el; draw();
-    if (still) stopSpin();
+    const dt = el - last;
+    if (!dragging && target) {
+      // ease toward the region, taking the short way round
+      let dx = ((target[0] - rot[0]) % 360 + 540) % 360 - 180;
+      const f = still ? 1 : Math.min(1, dt * .004);
+      rot = [rot[0] + dx * f, rot[1] + (target[1] - rot[1]) * f];
+    } else if (!still && !dragging) rot[0] += dt * .008;
+    last = el; if ($('#home').hidden) return stopSpin(); draw();
+    if (still && (!target || Math.abs(rot[0] - target[0]) < .5)) stopSpin();
   });
 }
 export function stopSpin() { if (timer) { timer.stop(); timer = null; } }
@@ -32,10 +49,9 @@ function draw() {
   const dpr = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
   const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-  const r = Math.min(w, h) / 2 - 12, cx = w / 2, cy = h / 2;
+  const r = Math.min(w, h) / 2 - 46, cx = w / 2, cy = h / 2; // room for the glow inside the canvas
   const proj = d3.geoOrthographic().rotate(rot).translate([cx, cy]).scale(r).clipAngle(90);
   const path = d3.geoPath(proj, ctx);
-  const lit = new Set(store.get('lastFound', []));
   // ocean
   const sea = ctx.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r);
   sea.addColorStop(0, '#1b3a86'); sea.addColorStop(.7, '#0b1846'); sea.addColorStop(1, '#050b26');
@@ -44,12 +60,13 @@ function draw() {
   // graticule
   ctx.beginPath(); path(d3.geoGraticule10()); ctx.strokeStyle = 'rgba(140,180,255,.12)'; ctx.lineWidth = .6; ctx.stroke();
   // land
-  ctx.beginPath(); for (const f of land) if (!lit.has(f.id)) path(f);
+  ctx.beginPath(); for (const f of land) if (!found.has(f.id) && !missed.has(f.id)) path(f);
   ctx.fillStyle = '#2a4c9a'; ctx.fill(); ctx.strokeStyle = 'rgba(150,200,255,.45)'; ctx.lineWidth = .5; ctx.stroke();
-  if (lit.size) {
-    ctx.save(); ctx.shadowColor = 'rgba(61,220,132,.9)'; ctx.shadowBlur = 8;
-    ctx.beginPath(); for (const f of land) if (lit.has(f.id)) path(f);
-    ctx.fillStyle = '#3ddc84'; ctx.fill(); ctx.restore();
+  for (const [set, col, glow] of [[missed, '#ff5f6d', 'rgba(255,95,109,.8)'], [found, '#3ddc84', 'rgba(61,220,132,.9)']]) {
+    if (!set.size) continue;
+    ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 8;
+    ctx.beginPath(); for (const f of land) if (set.has(f.id)) path(f);
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(4,8,24,.5)'; ctx.lineWidth = .5; ctx.stroke(); ctx.restore();
   }
   // rim light
   const rim = ctx.createRadialGradient(cx, cy, r * .82, cx, cy, r);

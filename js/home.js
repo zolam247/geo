@@ -1,5 +1,6 @@
 // Home menu: mode cards, region / timer / language chips.
-import { G, $, CONTS, MODES, TIMERS, esc, fmt, getBest, saveSettings } from './state.js';
+import { G, $, CONTS, MODES, TIMERS, esc, fmt, getBest, getResult, saveSettings } from './state.js';
+import { showResult } from './globe.js';
 import { t, applyStatic } from './i18n.js';
 
 const ICONS = {
@@ -20,7 +21,9 @@ export function renderHome() {
   }).join('');
   $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}">${esc(r === 'World' ? t('world') : t(r))}</button>`).join('');
   $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}">${m ? m + ' min' : esc(t('stopwatch'))}</button>`).join('');
-  $('#langs').innerHTML = [['en', 'English'], ['fr', 'Français']].map(([k, l]) => `<button data-lang="${k}" aria-pressed="${G.lang === k}">${l}</button>`).join('');
+  const r = getResult();
+  $('#globeCap').innerHTML = r ? `${esc(t('lastGame'))}: <b>${r.found.length}</b> / ${r.n} · <i>${r.missed.length} ${esc(t('missedLow'))}</i>` : esc(t('noGame'));
+  showResult(r, G.region);
 }
 
 export function initHome(onPlay) {
@@ -29,7 +32,6 @@ export function initHome(onPlay) {
     if (b.dataset.mode) G.mode = b.dataset.mode;
     else if (b.dataset.region) G.region = b.dataset.region;
     else if (b.dataset.timer) G.timer = +b.dataset.timer;
-    else if (b.dataset.lang) G.lang = b.dataset.lang;
     else if (b.id === 'play') { onPlay(); return; }
     else return;
     saveSettings(); renderHome();

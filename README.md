@@ -33,9 +33,9 @@ then open http://localhost:8000. Deploys as a static site (no build step).
 ## Data
 - Map: [world-atlas](https://github.com/topojson/world-atlas) 50m (Natural Earth)
 - Countries, capitals, translations: [world-countries](https://github.com/mledoze/countries)
-- Flags: [flag-icons](https://github.com/lipis/flag-icons)
+- Flags: [svg-country-flags](https://github.com/hjnilsson/country-flags) in their real proportions (flag-icons as fallback)
 
-Regenerate with `npm i world-atlas@2 world-countries flag-icons` then `node tools/build.js` (writes to `data/`).
+Regenerate with `npm i world-atlas@2 world-countries svg-country-flags flag-icons` then `node tools/build.js` (writes to `data/`).
 
 ## Project layout
 ```

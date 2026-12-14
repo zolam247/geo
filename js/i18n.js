@@ -4,8 +4,9 @@ import { G } from './state.js';
 const T = {
   en: {
     kicker: 'Geography quiz', t_home: 'Name every country', lede: '197 countries. One planet. How many can you name?', play: 'Play',
+    lastGame: 'Last game', missedLow: 'missed', noGame: 'No game played here yet',
     chooseMode: 'Choose a mode', region: 'Region', timer: 'Timer', language: 'Language', home: 'Home',
-    foot: 'Country names are accepted in more than 20 languages. Your best scores stay in this browser.',
+    foot: 'Type country names in English, French or 20+ other languages. Your best scores stay in this browser.',
     t_type: 'Name every country', t_click: 'Click the country', t_cap: 'Name the capitals', t_flag: 'Guess the flag',
     m_type: 'Type countries', m_click: 'Click on map', m_cap: 'Capitals', m_flag: 'Flags',
     d_type: 'Type every country you can think of and watch the map light up.', d_click: 'You get a name — find it on the map. Three tries each.',
@@ -24,8 +25,9 @@ const T = {
   },
   fr: {
     kicker: 'Quiz de géographie', t_home: 'Nommez tous les pays', lede: '197 pays. Une planète. Combien pouvez-vous en nommer ?', play: 'Jouer',
+    lastGame: 'Dernière partie', missedLow: 'manqués', noGame: 'Pas encore de partie ici',
     chooseMode: 'Choisissez un mode', region: 'Région', timer: 'Minuterie', language: 'Langue', home: 'Accueil',
-    foot: 'Les noms de pays sont acceptés dans plus de 20 langues. Vos records restent dans ce navigateur.',
+    foot: 'Tapez les noms de pays en français, en anglais ou dans plus de 20 autres langues. Vos records restent dans ce navigateur.',
     t_type: 'Nommez tous les pays', t_click: 'Cliquez sur le pays', t_cap: 'Nommez les capitales', t_flag: 'Devinez le drapeau',
     m_type: 'Taper les pays', m_click: 'Cliquer sur la carte', m_cap: 'Capitales', m_flag: 'Drapeaux',
     d_type: 'Tapez tous les pays qui vous viennent et regardez la carte s’illuminer.', d_click: 'On vous donne un nom — trouvez-le sur la carte. Trois essais.',

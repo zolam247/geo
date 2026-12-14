@@ -1,5 +1,5 @@
 // Game rules: modes, answers, timer, stats, list and end-of-game summary.
-import { G, $, CONTS, esc, norm, fmt, shuffle, inPool, name, flag, store, saveSettings, bestKey, getBest } from './state.js';
+import { G, $, CONTS, esc, norm, fmt, shuffle, inPool, name, flag, store, saveSettings, bestKey, getBest, saveResult } from './state.js';
 import { t, applyStatic } from './i18n.js';
 import * as map from './map.js';
 
@@ -130,7 +130,7 @@ function finish(why) {
   const all = store.get('best', {}), k = bestKey(), b = all[k];
   const isBest = G.found.size > 0 && (!b || G.found.size > b.f || (G.found.size === b.f && G.elapsed < b.time));
   if (isBest) { all[k] = { f: G.found.size, n: G.pool.length, time: G.elapsed }; store.set('best', all); }
-  store.set('lastFound', [...G.found]);
+  saveResult();
   showBest(); say(t(why)); summary(why, isBest);
 }
 function summary(why, isBest) {

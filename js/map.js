@@ -90,7 +90,7 @@ export function drawLabels() {
   gl.selectAll('text').data(ids, d => d).join('text')
     .text(id => name(G.byId[id]))
     .attr('x', id => info[id].pt[0]).attr('y', id => info[id].pt[1] + (info[id].dot ? -8 / K : 0))
-    .attr('font-size', 11 / K).attr('stroke-width', 3 / K)
+    .style('font-size', 11 / K + 'px').style('stroke-width', 3 / K + 'px') // style, so the stylesheet's sizes don't win
     .attr('display', id => { const i = info[id]; return (i.dot ? K > 3 : i.a * K * K > 900) ? null : 'none'; });
 }
 

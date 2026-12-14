@@ -38,7 +38,7 @@ async function boot() {
   pick = initGame(goHome);
   $('#homeBtn').onclick = goHome;
   renderHome();
-  initGlobe().catch(() => {});
+  initGlobe().then(renderHome).catch(() => {});
   fetch('data/flags.json').then(r => r.json()).then(j => { G.flags = j; if (!$('#game').hidden) applyGameLang(); }).catch(() => {});
   if (location.hash === '#play') play(); else show('home');
 }
