@@ -3,6 +3,7 @@ import { G, $, esc } from './state.js';
 let openProfile = () => {};
 export const setProfileOpener = fn => { openProfile = fn; };
 import * as online from './online.js';
+import { STRIPE_PAYMENT_LINK } from './config.js';
 
 const box = () => $('#accbox');
 let tab = 'in', busy = false;
@@ -37,6 +38,7 @@ async function render() {
     const home = m.profile.home || '';
     el.innerHTML = `<h2>${esc(m.profile.username)}</h2><p class="note">${esc(m.user.email || '')} · your progress is saved to this account and syncs between devices.</p>
       <div id="h2hRec" class="note"></div><div class="row left"><button id="myProfile">View my profile</button></div>
+      <div class="premiumbox ${online.isPremium() ? 'on' : ''}"><b>⭐ Terle Premium</b><span>${online.isPremium() ? `Active until ${esc(new Date(m.profile.premium_until).toLocaleDateString())} — every daily game is unlimited.` : 'Replay every daily game as often as you like. $5 USD a month, cancel any time.'}</span>${online.isPremium() ? '' : '<button id="accPremium" class="primary">Go Premium</button>'}</div>
       <h3>Profile</h3>
       <form id="unameForm" class="form inline"><input name="u" value="${esc(m.profile.username)}" aria-label="Username" pattern="[A-Za-z0-9_]{3,20}" required><button type="submit">Rename</button></form>
       <label class="form"><span class="note">Home country — its flag is your avatar</span><select id="homeSel"><option value="">None</option>${G.C.slice().sort((a, b) => a.n.localeCompare(b.n)).map(c => `<option value="${c.id}" ${c.id === home ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>
@@ -91,6 +93,7 @@ function wire() {
     const p = e.target.closest('[data-profile]'); if (p) { close(); openProfile(p.dataset.profile); return; }
     const b = e.target.closest('[data-unfollow]'); if (b) { await online.unfollow(b.dataset.unfollow); loadFriends(); }
   };
+  $('#accPremium') && ($('#accPremium').onclick = openPremium);
   $('#myProfile') && ($('#myProfile').onclick = () => { close(); openProfile(null); });
   const uf = $('#unameForm');
   if (uf) uf.onsubmit = async e => { e.preventDefault(); try { await online.updateUsername(new FormData(uf).get('u').trim()); msg('Username changed.'); } catch (err) { msg(err.message, true); } };
@@ -111,4 +114,21 @@ export function initAccount() {
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   online.onAuth(() => { renderAccountButton(); if ($('#acc').classList.contains('on')) render(); });
   renderAccountButton();
+}
+
+// Premium: $5 USD a month through a Stripe Payment Link; the stripe-webhook function then marks the account.
+export function openPremium() {
+  if (!online.available()) { alertBox('Premium is available on the Terle website, where you can make an account.'); return; }
+  if (!online.me.profile) { openAccount('up'); setTimeout(() => { const m = $('#accMsg'); if (m) m.textContent = 'Create an account first — Premium is linked to it.'; }, 50); return; }
+  if (online.isPremium()) { alertBox(`You’re Premium until ${new Date(online.me.profile.premium_until).toLocaleDateString()}. Enjoy unlimited games!`); return; }
+  if (!STRIPE_PAYMENT_LINK) { alertBox('Payments aren’t switched on yet — Premium will be available soon.'); return; }
+  const url = new URL(STRIPE_PAYMENT_LINK);
+  url.searchParams.set('client_reference_id', online.me.user.id);
+  if (online.me.user.email) url.searchParams.set('prefilled_email', online.me.user.email);
+  window.open(url.toString(), '_blank', 'noopener') || (location.href = url.toString());
+}
+function alertBox(text) {
+  $('#acc').classList.add('on');
+  box().innerHTML = `<h2>Terle Premium</h2><p class="note"></p><div class="row"><button id="accClose" class="primary">OK</button></div>`;
+  box().querySelector('.note').textContent = text; $('#accClose').onclick = close;
 }

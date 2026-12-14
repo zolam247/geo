@@ -27,7 +27,7 @@ const game = {
   score: () => `<b>${total.toLocaleString(LOC())}</b> pts`,
   bestText: b => `${b.v.toLocaleString(LOC())} pts`,
   globeTotal: () => ROUNDS,
-  setup() { clearTimeout(wait); queue = shuffle(G.pool).slice(0, ROUNDS); cur = null; i = 0; total = 0; rounds = []; clicked = null; drawLog(); },
+  setup() { clearTimeout(wait); queue = shuffle(G.pool, G.rng).slice(0, ROUNDS); cur = null; i = 0; total = 0; rounds = []; clicked = null; drawLog(); },
   start() { next(); },
   cls(id) {
     if (clicked && cur && id === cur.id) return 'ok';

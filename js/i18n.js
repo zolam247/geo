@@ -123,6 +123,11 @@ const FR = {
   'Type your first guess. Three tries — each one tells you how far and which way.': 'Proposez un premier pays. Trois essais — chacun indique la distance et la direction.',
   'None — no land borders': 'Aucun — pas de frontière terrestre', 'No land borders.': 'Pas de frontière terrestre.', 'Neighbours:': 'Voisins :',
   'Switch to English': 'Switch to English',
+  '⭐ Play unlimited with Premium': '⭐ Jouez sans limite avec Premium', 'Premium is $5 USD a month: replay every daily game as often as you like.': 'Premium coûte 5 $ US par mois : rejouez à chaque jeu quotidien autant que vous voulez.',
+  '⭐ Terle Premium': '⭐ Terle Premium', 'Go Premium': 'Passer à Premium', 'Replay every daily game as often as you like. $5 USD a month, cancel any time.': 'Rejouez à chaque jeu quotidien autant que vous voulez. 5 $ US par mois, résiliable à tout moment.',
+  'Terle Premium': 'Terle Premium', 'OK': 'OK', 'Payments aren’t switched on yet — Premium will be available soon.': 'Les paiements ne sont pas encore activés — Premium arrive bientôt.',
+  'Premium is available on the Terle website, where you can make an account.': 'Premium est disponible sur le site Terle, où vous pouvez créer un compte.',
+  'Create an account first — Premium is linked to it.': 'Créez d’abord un compte — Premium y est lié.',
 };
 for (const [k, v] of Object.entries(CT)) FR[k] = v;
 FR['Lv'] = 'Niv';
@@ -213,6 +218,11 @@ const P = [
   [/^Head-to-head: (\d+) wins from (\d+) games$/, 'Duels : $1 victoires sur $2 parties'],
   [/^(.+) · your progress is saved to this account and syncs between devices\.$/, '$1 · votre progression est enregistrée sur ce compte et synchronisée entre vos appareils.'],
   [/^Shortest route$/, 'Plus court chemin'],
+  [/^You’ve played today’s (.+)$/, (m, g) => `Vous avez joué ${FR[g] || g} aujourd’hui`],
+  [/^It’s a once-a-day game, the same puzzle for everyone\. A new one unlocks in (.+)\.$/, 'C’est un jeu quotidien, le même pour tous. Le prochain se débloque dans $1.'],
+  [/^Today: (.*)$/, 'Aujourd’hui : $1'],
+  [/^Once a day · (.*)$/, (m, r) => `Une fois par jour · ${tr(r)}`], [/^Played today ✓ · (.*)$/, (m, r) => `Joué aujourd’hui ✓ · ${tr(r)}`],
+  [/^Active until (.+) — every daily game is unlimited\.$/, 'Actif jusqu’au $1 — tous les jeux quotidiens sont illimités.'],
   [/^(.+) and (\d+) more$/, '$1 et $2 autres'],
   [/^(.+): (\d+) in a row$/, '$1 : $2 d’affilée'],
 ];

@@ -1,6 +1,7 @@
 // Home menu: game cards, region / timer chips, leaderboard, history and achievements.
 import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer, LOC, name } from './state.js';
 import { showResult } from './globe.js';
+import { ONCE_A_DAY, playedToday } from './state.js';
 import { progressOf } from './progress.js';
 import { renderAchievements } from './achievements.js';
 import { dailyStreak } from './games/daily.js';
@@ -62,6 +63,7 @@ function card(m) {
   const b = getBest(m), [title, desc] = INFO[m];
   let extra = b ? `Best: <em>${esc(scoreText(m, b))}</em>${b.t && m !== 'hl' && m !== 'daily' ? ' · ' + fmt(b.t) : ''}` : 'No record yet';
   if (m === 'explore') extra = 'Just for learning';
+  if (ONCE_A_DAY.has(m) && m !== 'daily') extra = (playedToday(m) ? 'Played today ✓ · ' : 'Once a day · ') + extra;
   if (m === 'daily') { const done = store.get('daily:' + today(), null); extra = (done && (done.won || done.guesses.length >= 3) ? 'Played today ✓' : 'New puzzle today') + ` · 🔥 ${dailyStreak()}`; }
   return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
     <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small></button>`;

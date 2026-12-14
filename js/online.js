@@ -27,7 +27,7 @@ async function setUser(user) {
     const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     me.profile = data;
     if (!data && user.user_metadata?.username) { try { await createProfile(user.user_metadata.username); } catch (e) { /* asked again in the account panel */ } }
-    if (me.profile) { uploadLocalBests(); await syncDown().catch(e => console.warn('sync', e)); }
+    if (me.profile) { uploadLocalBests(); await syncDown().catch(e => console.warn('sync', e)); await pullPlays().catch(() => {}); }
   }
   emit();
 }
@@ -185,4 +185,24 @@ export async function allScores() {
   const { data, error } = await sb.from('scores').select('user_id, board, value, total, seconds, profiles(username)').limit(5000);
   if (error) throw error;
   return data.map(r => ({ id: r.user_id, board: r.board, v: r.value, n: r.total, t: r.seconds, name: r.profiles?.username || 'Someone' }));
+}
+
+/* ---------- premium and once-a-day plays ---------- */
+export const isPremium = () => !!(me.profile?.premium_until && new Date(me.profile.premium_until) > new Date());
+export async function recordPlay(mode, day) {
+  if (!sb || !me.profile) return;
+  await sb.from('daily_plays').upsert({ user_id: me.user.id, day, mode }, { onConflict: 'user_id,day,mode', ignoreDuplicates: true });
+}
+export async function playsToday(day) {
+  if (!sb || !me.profile) return [];
+  const { data } = await sb.from('daily_plays').select('mode').eq('user_id', me.user.id).eq('day', day);
+  return (data || []).map(r => r.mode);
+}
+
+// games already played today on another device count here too
+async function pullPlays() {
+  const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const modes = await playsToday(day), k = 'plays:' + day, p = store.get(k, {});
+  for (const m of modes) p[m] = p[m] || Date.now();
+  store.set(k, p);
 }

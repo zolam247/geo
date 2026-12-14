@@ -16,9 +16,9 @@ function draw() {
 }
 function newPair(keepRight) {
   const usable = G.pool.filter(c => c.pop && c.area >= 1);
-  metric = Math.random() < .5 ? 'pop' : 'area';
-  a = keepRight && b ? b : pick(usable);
-  do { b = pick(usable); } while (b === a || val(a) === val(b) || (seen.includes(b.id) && seen.length < usable.length - 2));
+  metric = G.rng() < .5 ? 'pop' : 'area';
+  a = keepRight && b ? b : pick(usable, G.rng);
+  do { b = pick(usable, G.rng); } while (b === a || val(a) === val(b) || (seen.includes(b.id) && seen.length < usable.length - 2));
   seen.push(b.id); answered = false;
   draw(); ctx().map.paint(); ctx().map.fit([a.id, b.id], 6);
 }

@@ -51,7 +51,7 @@ const game = {
   score: () => `<b>${G.found.size}</b> / ${possible()}`,
   globeTotal: () => possible(),
   setup() {
-    rounds = shuffle(G.pool.filter(c => c.nb.length >= 2)).slice(0, ROUNDS);
+    rounds = shuffle(G.pool.filter(c => c.nb.length >= 2), G.rng).slice(0, ROUNDS);
     i = -1; target = null; nb = []; got = new Set(); log = []; clearTimeout(timer);
     drawLog();
   },

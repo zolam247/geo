@@ -90,7 +90,7 @@ const game = {
   score: () => `<b>${total}</b> / ${ROUNDS * 100}`,
   bestText: b => `${b.v} / ${ROUNDS * 100}`,
   globeTotal: () => ROUNDS,
-  setup() { list = shuffle(G.pool.filter(c => !c.dot && c.area >= 20000)).slice(0, ROUNDS); i = -1; cur = null; total = 0; log = []; ctx().list.innerHTML = '<p class="note">Loading shapes…</p>'; },
+  setup() { list = shuffle(G.pool.filter(c => !c.dot && c.area >= 20000), G.rng).slice(0, ROUNDS); i = -1; cur = null; total = 0; log = []; ctx().list.innerHTML = '<p class="note">Loading shapes…</p>'; },
   start() { next(); },
   result() {
     return { v: total, n: ROUNDS * 100, frac: total / (ROUNDS * 100), headline: `${total} / ${ROUNDS * 100} — average ${Math.round(total / Math.max(1, log.length))}% match`,

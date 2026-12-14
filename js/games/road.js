@@ -13,10 +13,10 @@ function bfs(from) {
 function choose() {
   const starts = G.pool.filter(c => c.nb.length);
   for (let t = 0; t < 400; t++) {
-    const a = pick(starts), da = bfs(a);
+    const a = pick(starts, G.rng), da = bfs(a);
     const ends = starts.filter(c => da[c.id] >= 3 && da[c.id] <= 6);
     if (!ends.length) continue;
-    A = a; B = pick(ends); dA = da; dB = bfs(B); D = dA[B.id]; return true;
+    A = a; B = pick(ends, G.rng); dA = da; dB = bfs(B); D = dA[B.id]; return true;
   }
   return false;
 }

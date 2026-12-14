@@ -40,7 +40,7 @@ const game = {
   limit: () => G.timer * 60, time: timePick,
   score: () => `<b>${G.found.size}</b> / ${total}`,
   setup() { queue = []; cur = null; hintsUsed = 0; total = G.pool.filter(c => !c.dot).length; drawList(); },
-  start() { queue = shuffle(G.pool.filter(c => !c.dot)); next(); },
+  start() { queue = shuffle(G.pool.filter(c => !c.dot), G.rng); next(); },
   input(v, raw, el) {
     if (!cur || G.lookup[v] !== cur) return;
     el.value = ''; ctx().say(`✓ ${name(cur)}${hints ? ` (with ${hints} ${hints === 1 ? 'hint' : 'hints'})` : ''}`); ctx().hit(cur); drawList(); next();

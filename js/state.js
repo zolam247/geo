@@ -89,6 +89,12 @@ export function saveSettings() {
 
 // Which settings each mode uses (the home menu greys out the rest).
 export const usesRegion = m => m !== 'daily';
+
+// Games you can play once a day (the same puzzle for everyone that day). Premium players can replay them.
+export const ONCE_A_DAY = new Set(['daily', 'shapes', 'draw', 'hl', 'popguess', 'chain', 'locate', 'borders', 'road', 'language']);
+export const playedToday = mode => !!store.get('plays:' + today(), {})[mode];
+export function markPlayed(mode) { const k = 'plays:' + today(), p = store.get(k, {}); p[mode] = Date.now(); store.set(k, p); }
+export function untilTomorrow() { const n = new Date(), t = new Date(n); t.setHours(24, 0, 0, 0); const m = Math.round((t - n) / 60000); return `${Math.floor(m / 60)}h ${m % 60}m`; }
 export const usesTimer = m => CLASSIC.includes(m) || m === 'shapes';
 
 // Scores are kept per "board": the mode plus whichever settings it uses.

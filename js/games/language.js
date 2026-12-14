@@ -19,7 +19,7 @@ function langs() { // languages shared by 2+ countries first, then single-countr
   const by = {};
   for (const c of G.pool) for (const l of c.lang) (by[l] = by[l] || []).push(c.id);
   const all = Object.entries(by).filter(([l, ids]) => ids.length <= 40 && l.length < 30);
-  const shared = shuffle(all.filter(([, ids]) => ids.length >= 2)), single = shuffle(all.filter(([, ids]) => ids.length === 1));
+  const shared = shuffle(all.filter(([, ids]) => ids.length >= 2), G.rng), single = shuffle(all.filter(([, ids]) => ids.length === 1), G.rng);
   return [...shared, ...single].slice(0, ROUNDS);
 }
 function show() {

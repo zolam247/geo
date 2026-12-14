@@ -21,7 +21,9 @@ import popguess from './games/popguess.js';
 import draw from './games/draw.js';
 import { blip, soundOn, setSound } from './sound.js';
 import { awardXP } from './progress.js';
-import { syncUp } from './online.js';
+import { syncUp, isPremium, recordPlay } from './online.js';
+import { ONCE_A_DAY, playedToday, markPlayed, untilTomorrow, seeded, today, history } from './state.js';
+import { openPremium } from './account.js';
 import { ctxRef } from './games/ctx.js';
 
 export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess, draw };
@@ -100,6 +102,7 @@ function setButtons() {
   $('#skip').hidden = !(impl.skipBtn ?? !!impl.skip); $('#skip').disabled = st !== 'run';
   $('#skip').textContent = impl.skipLabel || 'Skip';
   $('#give').disabled = st === 'done'; $('#give').hidden = !!impl.noGive;
+  $('#reset').hidden = !!impl.isLock; document.querySelector('.toggles').hidden = !!impl.isLock;
   if (st !== 'run') { $('#next').hidden = true; }
   $('#clock').hidden = !!impl.noClock;
   const setupScreen = impl.manualStart && st === 'idle'; // e.g. speed run settings: nothing to type yet
@@ -109,14 +112,33 @@ function setButtons() {
 }
 
 /* ---------- flow ---------- */
+// Shown instead of a once-a-day game that was already played today.
+const locked = {
+  isLock: true, title: '', map: false, input: false, noClock: true, noGive: true, noScore: true, pausable: false, streak: false,
+  score: () => '', setup(ctx) {
+    const t = GAMES[G.mode].title, last = history().filter(h => h.m === G.mode && today(new Date(h.d)) === today()).pop();
+    $('#title').textContent = t;
+    ctx.prompt(`<div class="lockbox"><div class="lockicon" aria-hidden="true">🔒</div><div><h3>You’ve played today’s ${esc(t)}</h3>
+      <p class="note">It’s a once-a-day game, the same puzzle for everyone. A new one unlocks in ${untilTomorrow()}.</p>
+      ${last ? `<p class="lockres">Today: <b>${esc(String(last.v))}${last.n ? ' / ' + last.n : ''}</b></p>` : ''}
+      <div class="row left"><button id="goPremium" class="primary">⭐ Play unlimited with Premium</button></div>
+      <p class="note">Premium is $5 USD a month: replay every daily game as often as you like.</p></div></div>`, 'locked');
+    $('#goPremium').onclick = openPremium;
+    G.state = 'done';
+  },
+  result: () => ({}),
+};
 export function newGame() {
   clearInterval(G.tick);
-  const impl = G.impl = GAMES[G.mode];
+  const isLocked = ONCE_A_DAY.has(G.mode) && G.mode !== 'daily' && playedToday(G.mode) && !isPremium();
+  const impl = G.impl = isLocked ? locked : GAMES[G.mode];
+  // once-a-day games use the day's shared puzzle; replays (Premium) get a random one
+  G.rng = ONCE_A_DAY.has(G.mode) && !playedToday(G.mode) ? seeded(`${today()}|${G.mode}|${G.region}`) : Math.random;
   G.pool = !usesRegion(G.mode) || G.region === 'World' ? G.C : G.C.filter(c => c.ct === G.region);
   Object.assign(G, { found: new Set(), missed: new Set(), revealed: false, state: 'idle', elapsed: 0, streak: 0, bestStreak: 0, lastHit: 0 });
   $('#q').value = ''; $('#q').placeholder = impl.placeholder || '';
   $('#sum').classList.remove('on'); prompt('');
-  $('#title').textContent = impl.title;
+  if (impl.title) $('#title').textContent = impl.title;
   mapOn = impl.map !== false && impl.map !== 'reveal';
   $('#mapwrap').hidden = !mapOn || !$('#showMap').checked;
   $('#mapToggle').hidden = $('#labelsToggle').hidden = impl.map === false;
@@ -144,6 +166,7 @@ export function start() {
   const first = G.state === 'idle';
   G.state = 'run'; G.t0 = performance.now(); G.clockOn = !first || !!G.impl.manualStart; // a new game waits for the first answer (a speed run starts on its Start button)
   clearInterval(G.tick); G.tick = setInterval(stats, 200);
+  if (first && ONCE_A_DAY.has(G.mode) && G.mode !== 'daily') { markPlayed(G.mode); recordPlay(G.mode, today()).catch(() => {}); }
   if (first) { say(G.impl.noClock || G.impl.timed === false ? '' : 'The clock starts with your first answer.'); G.impl.start?.(ctx); }
   if (G.state !== 'run') return; // the game may end straight away
   setButtons(); stats();

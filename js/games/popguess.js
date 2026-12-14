@@ -43,7 +43,7 @@ const game = {
   bestText: b => `${b.v.toLocaleString(LOC())} pts`,
   globeTotal: () => ROUNDS,
   key(e) { if (e.key === 'Enter' && !answered) lock(); },
-  setup() { clearTimeout(wait); list = shuffle(G.pool.filter(c => c.pop)).slice(0, ROUNDS); i = -1; cur = null; total = 0; log = []; answered = false; drawLog(); },
+  setup() { clearTimeout(wait); list = shuffle(G.pool.filter(c => c.pop), G.rng).slice(0, ROUNDS); i = -1; cur = null; total = 0; log = []; answered = false; drawLog(); },
   start() { next(); },
   end() { clearTimeout(wait); cur = null; ctx().prompt(''); },
   result() {
