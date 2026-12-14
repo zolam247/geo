@@ -80,9 +80,9 @@ function renderHistory() {
 }
 
 function heroStats() {
-  const h = history(), named = h.filter(r => CLASSIC.includes(r.m)).reduce((s, r) => s + r.v, 0);
+  const h = history(), named = store.get('ever', []).length;
   const ach = Object.keys(store.get('ach', {})).length;
-  const items = [[h.length, 'games played'], [named.toLocaleString('en'), 'answers in map quizzes'], [ach, 'achievements'], [dailyStreak() + ' 🔥', 'daily streak']];
+  const items = [[h.length, 'games played'], [named + ' / ' + G.C.length, 'countries you’ve found'], [ach, 'achievements'], [dailyStreak() + ' 🔥', 'daily streak']];
   $('#heroStats').innerHTML = items.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
 // Country of the day: the same pick for everyone on a given date

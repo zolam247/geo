@@ -50,7 +50,10 @@ function drawRows() {
     return `<div class="grow ${right ? 'win' : ''}"><span class="gn">${flag(c) ? `<img src="${flag(c)}" alt="">` : ''}${esc(name(c))}</span><span>${right ? '🎉' : km + ' km'}</span><span class="ar">${right ? '' : arrow(bearing(c.ll, target.ll))}</span><span class="pc"><i style="width:${p}%"></i><b>${p}%</b></span></div>`;
   });
   for (let i = guesses.length; i < MAX; i++) rows.push('<div class="grow empty"><span></span></div>');
+  const logD = store.get('dailyLog', {}), cal = [];
+  for (let k = 13; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); const r = logD[today(d)]; cal.push(`<i class="${r == null ? '' : r === 'X' ? 'x' : 'w'}" title="${today(d)}${r == null ? ': not played' : ': ' + r + '/6'}">${r == null ? '' : r}</i>`); }
   ctx().list.innerHTML = `<h2>Your guesses <small>Daily streak: ${dailyStreak()} 🔥</small></h2><div class="guesses">${rows.join('')}</div>
+    <h3 class="calh">Last 14 days</h3><div class="cal">${cal.join('')}</div>
     <p class="note">The percentage is how close you are: 100% is the right country. Distances are between country centres.</p>`;
 }
 function save() {

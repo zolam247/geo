@@ -112,6 +112,10 @@ export function saveResult(done = false) {
   const missed = done && G.impl?.revealAll ? G.pool.filter(c => !G.found.has(c.id)).map(c => c.id) : [...G.missed];
   all[resultKey(G.mode, G.region)] = { found: [...G.found], missed, n: G.impl?.globeTotal?.() ?? G.pool.length };
   store.set('results', all);
+  // every country the player has ever named or found, in any game
+  const ever = new Set(store.get('ever', []));
+  const before = ever.size; G.found.forEach(id => ever.add(id));
+  if (ever.size !== before) store.set('ever', [...ever]);
 }
 
 // finished games, newest last
