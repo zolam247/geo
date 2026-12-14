@@ -23,9 +23,10 @@ export const ACHIEVEMENTS = [
   { id: 'shape', icon: '🧩', name: 'Shape shifter', desc: 'Name 50 countries from their outline in one game', test: (m, r, res) => m === 'shapes' && res.v >= 50 },
   { id: 'sorter', icon: '🗂️', name: 'Continental', desc: 'Sort 30 countries in one continent sorter game', test: (m, r, res) => m === 'sorter' && res.v >= 30 },
   { id: 'pin', icon: '📍', name: 'Bullseye', desc: 'Score 8,000 points at Pin it', test: (m, r, res) => m === 'locate' && res.v >= 8000 },
-  { id: 'poly', icon: '🗣️', name: 'Polyglot', desc: 'Answer all 10 languages in a language quiz', test: (m, r, res) => m === 'language' && res.right === 10 },
+  { id: 'poly', icon: '🗣️', name: 'Polyglot', desc: 'Answer all 20 languages in a language quiz', test: (m, r, res) => m === 'language' && res.right === 20 },
   { id: 'census', icon: '👥', name: 'Census taker', desc: 'Score 8,000 points at population guess', test: (m, r, res) => m === 'popguess' && res.v >= 8000 },
-  { id: 'mind', icon: '🔮', name: 'Mind reader', desc: 'Solve the daily mystery on the first guess', test: (m, r, res) => m === 'daily' && res.win && res.v === 6 },
+  { id: 'artist', icon: '✏️', name: 'Steady hand', desc: 'Score 300 or more at Draw the border', test: (m, r, res) => m === 'draw' && res.v >= 300 },
+  { id: 'mind', icon: '🔮', name: 'Mind reader', desc: 'Solve the daily mystery on the first guess', test: (m, r, res) => m === 'daily' && res.win && res.v === 3 },
   { id: 'devotee', icon: '📅', name: 'Daily devotee', desc: 'Play the daily mystery 7 days in a row', test: m => m === 'daily' && dailyStreak() >= 7 },
   { id: 'trotter', icon: '🗺️', name: 'Globetrotter', desc: 'Play every game at least once', test: () => MODES.every(x => history().some(h => h.m === x)) },
 ];

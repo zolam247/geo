@@ -376,3 +376,18 @@ small.pts{font-size:11px;color:var(--amber);font-weight:700}
 #homeSel{min-height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(4,8,24,.7);padding:0 10px;font-size:16px}
 .toast.xp{border-color:rgba(94,231,255,.5)}
 @media(max-width:600px){.pcard{grid-template-columns:auto 1fr}.pact{grid-column:1/-1}.avatar{width:72px;height:72px}}
+/* speed run setup */
+#prompt.setup{justify-content:center}
+.setupbox{display:grid;gap:12px;width:min(640px,100%);margin:auto;font-weight:400}
+.setupbox h3{font-size:24px;margin:0}
+.setrow{display:grid;grid-template-columns:7em 1fr;gap:10px;align-items:center}.setrow>span{color:var(--mute);font-size:15px}
+.setupbox .chips button[aria-pressed=true]{background:var(--cyan);color:#03111a;border-color:var(--cyan);font-weight:600}
+.setupbox .cta{justify-self:start;margin-top:4px}
+/* draw the border */
+.drawwrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start;padding-top:8px}
+#drawpad{width:100%;aspect-ratio:600/420;border-radius:18px;background:radial-gradient(ellipse at center,#0f1f4f,#060b1f);border:1px solid var(--line);touch-action:none;cursor:crosshair}
+.drawside{display:grid;gap:10px}.drawside img{height:44px;width:auto;border-radius:4px;justify-self:start}.drawside h2{font-size:30px;margin:0}
+.drscore{font-size:18px;min-height:28px;margin:0}.drscore b{font-size:30px;color:var(--amber)}.drscore small{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px;margin-top:4px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px}.sw.y{background:var(--amber)}.sw.c{background:var(--cyan)}
+.drlog{display:grid;gap:6px}.drlog .grow{grid-template-columns:1fr 0 0 minmax(0,1fr)}
+@media(max-width:760px){.drawwrap{grid-template-columns:1fr}}

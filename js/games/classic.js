@@ -55,7 +55,7 @@ function make(mode, o) {
   }
   const queued = mode !== 'type';
   return {
-    title: o.title, quietTip: !!o.quiet, placeholder: o.ph, input: mode !== 'click', skipBtn: queued, autoStart: !queued, rate: true, revealAll: true,
+    title: o.title, quietTip: !!o.quiet, placeholder: o.ph, typing: mode !== 'click', input: mode !== 'click', skipBtn: queued, autoStart: !queued, rate: true, revealAll: true,
     limit: () => G.timer * 60,
     time: timePick,
     setup(ctx) { queue = []; cur = null; buildList(ctx); counts(); },

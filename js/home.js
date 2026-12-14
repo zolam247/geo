@@ -25,6 +25,7 @@ const I = {
   language: '<path d="M6 8h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H16l-7 6v-6H6a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/><path d="M10 15h14M10 20h9"/>',
   explore: '<circle cx="18" cy="18" r="11"/><path d="M26 26l9 9M13 18h10M18 13v10"/>',
   popguess: '<circle cx="13" cy="12" r="5"/><circle cx="27" cy="12" r="5"/><path d="M4 30c1-6 5-9 9-9s8 3 9 9M18 30c1-6 5-9 9-9s8 3 9 9"/>',
+  draw: '<path d="M6 30c4-8 6-14 12-16s8 6 12 2 4-8 6-8"/><path d="M28 6l6 6-14 14-7 1 1-7z"/>',
   road: '<circle cx="8" cy="31" r="3"/><circle cx="32" cy="9" r="3"/><path d="M10 29c6-6 2-10 8-14s8-2 12-4" stroke-dasharray="3 3"/>',
 };
 export const INFO = {
@@ -33,7 +34,7 @@ export const INFO = {
   cap: ['Capitals', 'A country lights up. Type its capital city.'],
   rcap: ['Reverse capitals', 'You see a capital. Type the country it belongs to.'],
   flag: ['Flags', 'A flag appears. Type the country it belongs to.'],
-  daily: ['Daily mystery', 'One hidden country a day. Six guesses, with distance and direction hints.'],
+  daily: ['Daily mystery', 'One hidden country a day. Three guesses, with distance and direction hints.'],
   borders: ['Borders', 'Name every land neighbour of the highlighted country. 10 rounds, no clock.'],
   hl: ['Higher or lower', 'Which has more people, or more land? Keep the streak alive.'],
   chain: ['Country chain', 'Each country starts with the last letter of the one before.'],
@@ -41,16 +42,18 @@ export const INFO = {
   shapes: ['Outline quiz', 'Name each country from its shape alone.'],
   sorter: ['Continent sorter', 'Put as many countries as you can on the right continent before time runs out.'],
   locate: ['Pin it', 'Click where each country is. The closer you get, the more points.'],
-  language: ['Language quiz', 'Name a country where each language is official. Smaller countries score more.'],
+  language: ['Language quiz', 'Name a country where each language is official. The more niche your answer, the better.'],
   explore: ['Explore the map', 'No score, no clock: every country labelled, with fact cards.'],
   popguess: ['Population guess', 'Slide to how many people live in each country. Closer scores more.'],
+  draw: ['Draw the border', 'Draw a country’s outline from memory. Scored on how well the shape matches.'],
   road: ['Road trip', 'Connect two countries through the neighbours in between.'],
 };
 export const scoreText = (m, b) => {
-  if (m === 'daily') return b.v ? `${7 - b.v}/6` : 'X/6';
+  if (m === 'daily') return b.v ? `${4 - b.v}/3` : 'X/3';
   if (m === 'hl') return `${b.v} in a row`;
   if (m === 'chain') return `${b.v} linked`;
   if (m === 'speed') return `${b.v} correct`;
+  if (m === 'draw') return `${b.v} / 500`;
   if (m === 'road' || m === 'locate' || m === 'popguess') return `${b.v.toLocaleString('en')} pts`;
   if (m === 'sorter') return `${b.v} right`;
   return `${b.v}/${b.n}`;
@@ -60,7 +63,7 @@ function card(m) {
   const b = getBest(m), [title, desc] = INFO[m];
   let extra = b ? `Best: <em>${esc(scoreText(m, b))}</em>${b.t && m !== 'hl' && m !== 'daily' ? ' · ' + fmt(b.t) : ''}` : 'No record yet';
   if (m === 'explore') extra = 'Just for learning';
-  if (m === 'daily') { const done = store.get('daily:' + today(), null); extra = (done && (done.won || done.guesses.length >= 6) ? 'Played today ✓' : 'New puzzle today') + ` · 🔥 ${dailyStreak()}`; }
+  if (m === 'daily') { const done = store.get('daily:' + today(), null); extra = (done && (done.won || done.guesses.length >= 3) ? 'Played today ✓' : 'New puzzle today') + ` · 🔥 ${dailyStreak()}`; }
   return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
     <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small></button>`;
 }
@@ -101,7 +104,6 @@ export function renderHome() {
   $('#modes').innerHTML = [...CLASSIC, 'explore'].map(card).join('');
   $('#games').innerHTML = EXTRA.map(card).join('');
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
-  void { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', memory: 'No clock — fewest moves wins.', explore: 'No clock, no score.', popguess: 'No clock — 10 guesses.', language: '20 seconds per language.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
   showResult(r, reg ? G.region : 'World');
@@ -147,7 +149,7 @@ export async function renderOnline(handlers) {
   else {
     fd.innerHTML = `<h2>Friends’ daily mystery <small>today</small></h2><p class="note">Loading…</p>`;
     online.friendsDaily(today()).then(rows => {
-      fd.innerHTML = `<h2>Friends’ daily mystery <small>today</small></h2><ol class="board">${rows.map(r => `<li class="${r.me ? 'me' : ''}"><span class="pos">${r.res ? (r.res.won ? '✓' : '✗') : '·'}</span><span class="who"></span><b>${r.res ? (r.res.won ? r.res.guesses + '/6' : 'X/6') : 'not played'}</b><small></small></li>`).join('')}</ol>
+      fd.innerHTML = `<h2>Friends’ daily mystery <small>today</small></h2><ol class="board">${rows.map(r => `<li class="${r.me ? 'me' : ''}"><span class="pos">${r.res ? (r.res.won ? '✓' : '✗') : '·'}</span><span class="who"></span><b>${r.res ? (r.res.won ? r.res.guesses + '/3' : 'X/3') : 'not played'}</b><small></small></li>`).join('')}</ol>
         ${rows.length < 2 ? '<p class="note">You aren’t following anyone yet.</p>' : ''}<div class="row left"><button id="addFriends">Add friends</button></div>`;
       fd.querySelectorAll('.who').forEach((s, i) => { s.textContent = rows[i].name + (rows[i].me ? ' (you)' : ''); });
       $('#addFriends').onclick = () => openAccount();

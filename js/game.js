@@ -18,12 +18,13 @@ import locate from './games/locate.js';
 import explore from './games/explore.js';
 import language from './games/language.js';
 import popguess from './games/popguess.js';
+import draw from './games/draw.js';
 import { blip, soundOn, setSound } from './sound.js';
 import { awardXP } from './progress.js';
 import { syncUp } from './online.js';
 import { ctxRef } from './games/ctx.js';
 
-export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess };
+export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess, draw };
 
 const list = $('#list');
 let goHome = () => {};
@@ -41,7 +42,7 @@ function showMap(on) { mapOn = on; $('#mapwrap').hidden = !mapOn || !$('#showMap
 // "Next" step chosen by the player instead of an automatic jump.
 let pendingNext = null;
 function waitNext(fn, label = 'Next →') { pendingNext = fn; const b = $('#next'); b.hidden = false; b.textContent = label; setTimeout(() => b.focus(), 0); }
-function goNext() { const fn = pendingNext; if (!fn) return; pendingNext = null; $('#next').hidden = true; fn(); if (G.impl?.input && G.state === 'run') $('#q').focus(); }
+function goNext() { const fn = pendingNext; if (!fn) return; pendingNext = null; $('#next').hidden = true; fn(); if ((G.impl?.typing ?? G.impl?.input) && G.state === 'run') $('#q').focus(); }
 // Per-game settings shown in the game bar: a time picker and any extra options the game offers.
 function drawOptions() {
   const impl = G.impl, el = $('#gopts');
@@ -67,7 +68,7 @@ function hit(c, { streak = true } = {}) {
   good(); stats(); saveResult();
 }
 function miss(c) { G.missed.add(c.id); G.streak = 0; G.impl.drawCell?.(c); map.paint(); stats(); saveResult(); }
-export const ctx = { now, say, shake, good, prompt, hit, miss, list, showMap: on => showMap(on), waitNext, stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
+export const ctx = { now, say, shake, good, prompt, hit, miss, list, showMap: on => showMap(on), waitNext, begin: () => startWhenReady(G.impl), stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
 ctxRef.ctx = ctx;
 
 /* ---------- header ---------- */
@@ -99,7 +100,9 @@ function setButtons() {
   $('#give').disabled = st === 'done'; $('#give').hidden = !!impl.noGive;
   if (st !== 'run') { $('#next').hidden = true; }
   $('#clock').hidden = !!impl.noClock;
-  $('#q').hidden = !impl.input;
+  const setupScreen = impl.manualStart && st === 'idle'; // e.g. speed run settings: nothing to type yet
+  $('#q').hidden = setupScreen || !(impl.typing ?? !!impl.input); // games you play by clicking get no typing bar
+  if (setupScreen) $('#skip').hidden = true;
   $('#q').disabled = st === 'done' || st === 'paused' || (!impl.autoStart && st !== 'run');
 }
 
@@ -124,7 +127,7 @@ export function newGame() {
   setButtons(); stats(); showBest();
   if (G.state === 'idle' && !$('#msg').textContent && impl.autoStart) say(impl.intro && !/Press Start/.test(impl.intro) ? impl.intro : 'Start typing — the clock starts with your first letter.');
   saveSettings();
-  if (G.state === 'idle' && !impl.autoStart) startWhenReady(impl);
+  if (G.state === 'idle' && !impl.autoStart && !impl.manualStart) startWhenReady(impl);
 }
 // Games start as soon as they open; flags (and the map, for map games) load first.
 let waitTimer = 0;
@@ -142,7 +145,7 @@ export function start() {
   if (first) { say(''); G.impl.start?.(ctx); }
   if (G.state !== 'run') return; // the game may end straight away
   setButtons(); stats();
-  if (G.impl.input) $('#q').focus();
+  if (G.impl.typing ?? G.impl.input) $('#q').focus();
 }
 function pause() {
   G.elapsed += (performance.now() - G.t0) / 1000; G.state = 'paused';
@@ -217,7 +220,7 @@ export function initGame(home) {
   $('#q').addEventListener('input', onInput);
   $('#q').addEventListener('keydown', onKey);
   $('#go').onclick = () => G.state === 'run' ? pause() : start();
-  $('#skip').onclick = () => { if (G.state === 'run' && G.impl.skip) { G.impl.skip(); if (G.impl.input) $('#q').focus(); } };
+  $('#skip').onclick = () => { if (G.state === 'run' && G.impl.skip) { G.impl.skip(); if (G.impl.typing ?? G.impl.input) $('#q').focus(); } };
   $('#give').onclick = () => finish('gaveup');
   $('#next').onclick = goNext;
   $('#reset').onclick = newGame;

@@ -4,7 +4,7 @@ import { G, $, esc, name, flag, store, today, seeded, pick, distance, bearing, a
 import { ctxRef } from './ctx.js';
 import { submitDaily } from '../online.js';
 
-const MAX = 6;
+const MAX = 3;
 let target = null, guesses = [], won = false, day = '';
 const ctx = () => ctxRef.ctx;
 const key = () => 'daily:' + day;
@@ -51,7 +51,7 @@ function drawRows() {
   });
   for (let i = guesses.length; i < MAX; i++) rows.push('<div class="grow empty"><span></span></div>');
   const logD = store.get('dailyLog', {}), cal = [];
-  for (let k = 13; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); const r = logD[today(d)]; cal.push(`<i class="${r == null ? '' : r === 'X' ? 'x' : 'w'}" title="${today(d)}${r == null ? ': not played' : ': ' + r + '/6'}">${r == null ? '' : r}</i>`); }
+  for (let k = 13; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); const r = logD[today(d)]; cal.push(`<i class="${r == null ? '' : r === 'X' ? 'x' : 'w'}" title="${today(d)}${r == null ? ': not played' : ': ' + r + '/' + MAX}">${r == null ? '' : r}</i>`); }
   ctx().list.innerHTML = `<h2>Your guesses <small>Daily streak: ${dailyStreak()} 🔥</small></h2><div class="guesses">${rows.join('')}</div>
     <h3 class="calh">Last 14 days</h3><div class="cal">${cal.join('')}</div>
     <p class="note">The percentage is how close you are: 100% is the right country. Distances are between country centres.</p>`;
@@ -62,13 +62,13 @@ function save() {
 }
 
 const game = {
-  intro: 'Type your first guess. Six tries — each one tells you how far and which way.',
+  intro: 'Type your first guess. Three tries — each one tells you how far and which way.',
   title: 'Daily mystery country', placeholder: 'Guess a country…', input: true, autoStart: true, pausable: false, streak: false, timed: false,
   map: false, allDots: true, revealAll: false,
   score: () => `<b>${guesses.length}</b> / ${MAX} guesses`,
   clock: () => ({ text: `${MAX - guesses.length} left`, low: MAX - guesses.length <= 1 }),
   globeTotal: () => MAX,
-  bestText: b => b.v ? `${MAX + 1 - b.v}/${MAX}` : 'X/6',
+  bestText: b => b.v ? `${MAX + 1 - b.v}/${MAX}` : `X/${MAX}`,
   setup() {
     day = today(); target = dailyTarget(day);
     const saved = store.get(key(), null);
@@ -109,7 +109,7 @@ const game = {
       const c = G.byId[id], p = pct(c); return c === target ? '🟩🟩🟩🟩🟩 🎉' : `${squares(p)} ${arrow(bearing(c.ll, target.ll))}`;
     }).join('\n');
     return { v: won ? MAX + 1 - n : 0, n: MAX, win: won, frac: won ? 1 - (n - 1) / MAX : 0,
-      rank: won ? (n === 1 ? 'Mind reader' : n <= 3 ? 'Sharp navigator' : 'Explorer') : 'Lost at sea',
+      rank: won ? (n === 1 ? 'Mind reader' : n === 2 ? 'Sharp navigator' : 'Explorer') : 'Lost at sea',
       title: won ? `Found it in ${n}!` : `It was ${name(target)}.`, headline: `${won ? n : 'X'}/${MAX}`,
       stats: [[`${won ? n : 'X'}/${MAX}`, 'Guesses'], [String(dailyStreak()), 'Daily streak'], [untilTomorrow(), 'Next mystery']],
       share, againLabel: 'See board' };

@@ -28,23 +28,30 @@ function next() {
 function drawLog() {
   ctx().list.innerHTML = `<h2>Answers <small>${right} right · ${skipped} skipped</small></h2><div class="chips">${log.slice().reverse().map(r => `<span class="chip ${r.ok ? 'ok' : 'miss'}">${esc(r.t)}</span>`).join('') || '<span class="note">Your answers appear here.</span>'}</div>`;
 }
+// Settings chosen before the run starts
+const TIMES = [[30, '30 s'], [60, '1 min'], [120, '2 min'], [300, '5 min']];
+function setupPanel() {
+  ctx().prompt(`<div class="setupbox"><h3>Set up your speed run</h3>
+    <p class="note">Pick what to be asked and how long you have, then press Start.</p>
+    <div class="setrow"><span>Questions</span><div class="chips">${TYPES.map(([k, l]) => `<button data-type="${k}" aria-pressed="${types().includes(k)}">${l}</button>`).join('')}</div></div>
+    <div class="setrow"><span>Time</span><div class="chips">${TIMES.map(([v, l]) => `<button data-secs="${v}" aria-pressed="${secs() === v}">${l}</button>`).join('')}</div></div>
+    <button id="srStart" class="cta small">Start speed run →</button></div>`, 'setup');
+  document.querySelectorAll('.setupbox [data-type]').forEach(b => b.onclick = () => {
+    let t = types(); t = t.includes(b.dataset.type) ? t.filter(x => x !== b.dataset.type) : [...t, b.dataset.type];
+    if (t.length) store.set('speedTypes', t); setupPanel();
+  });
+  document.querySelectorAll('.setupbox [data-secs]').forEach(b => b.onclick = () => { store.set('speedSecs', +b.dataset.secs); setupPanel(); ctx().stats(); });
+  $('#srStart').onclick = () => ctx().begin();
+  ctx().say('');
+}
 const answer = () => kind === 'cap' ? cur.cap : name(cur);
 
 const game = {
-  map: false, title: 'Speed run', placeholder: 'Type the country…', input: true, skip: true, autoStart: false, pausable: false, rate: true,
+  map: false, title: 'Speed run', placeholder: 'Type the country…', input: true, skip: true, autoStart: false, manualStart: true, pausable: false, rate: true,
   limit: () => secs(),
-  time: { label: 'Time', options: [[30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes']], get: secs, set: v => store.set('speedSecs', +v) },
-  options: () => `<span class="optgroup" role="group" aria-label="Question types"><span class="oplabel">Questions:</span>${TYPES.map(([k, l]) => `<label><input type="checkbox" data-type="${k}" ${types().includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</span>`,
-  wireOptions(el, restart) {
-    el.querySelectorAll('[data-type]').forEach(cb => cb.onchange = () => {
-      const on = [...el.querySelectorAll('[data-type]:checked')].map(x => x.dataset.type);
-      if (!on.length) { cb.checked = true; return; } // keep at least one type
-      store.set('speedTypes', on); restart();
-    });
-  },
   score: () => `<b>${right}</b> correct`,
   bestText: b => `${b.v} correct`,
-  setup() { queue = []; cur = null; log = []; right = 0; skipped = 0; drawLog(); },
+  setup() { queue = []; cur = null; log = []; right = 0; skipped = 0; drawLog(); setupPanel(); },
   start() { next(); },
   input(v, raw, el) {
     if (!cur) return;
