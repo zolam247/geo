@@ -8,7 +8,7 @@ let queue = [], cur = null, tries = 0, hints = 0, hintsUsed = 0, total = 0;
 const HINTS = [
   c => `It’s in <b>${esc(c.ct)}</b>.`,
   c => `Its capital is <b>${esc(c.cap || '—')}</b>.`,
-  c => `It starts with <b>${esc(c.n[0])}</b> and has ${c.n.replace(/[^A-Za-z]/g, '').length} letters.`,
+  c => `It starts with <b>${esc(name(c)[0])}</b> and has ${name(c).replace(/[^\p{L}]/gu, '').length} letters.`,
 ];
 
 function show() {

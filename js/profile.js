@@ -1,5 +1,5 @@
 // Profile page: yours (from this browser, plus your account when signed in) or a friend's (from the server).
-import { G, $, CONTS, esc, fmt, store, history, flag } from './state.js';
+import { G, $, CONTS, esc, fmt, store, history, flag, name, LOC } from './state.js';
 import { progressOf } from './progress.js';
 import { ACHIEVEMENTS, unlocked } from './achievements.js';
 import { dailyStreak } from './games/daily.js';
@@ -15,7 +15,7 @@ const boardLabel = board => { const [m, r, t] = board.split('|'); return [INFO[m
 function avatarHtml(home, nameText) {
   const c = home && G.byId[home];
   const f = c && flag(c);
-  return f ? `<div class="avatar"><img src="${f}" alt="Flag of ${esc(c.n)}"></div>` : `<div class="avatar letter">${esc((nameText || '?')[0].toUpperCase())}</div>`;
+  return f ? `<div class="avatar"><img src="${f}" alt="${esc(name(c))}"></div>` : `<div class="avatar letter">${esc((nameText || '?')[0].toUpperCase())}</div>`;
 }
 
 function view({ nameText, home, joined, xp, games, playtime, found, foundIds, achIds, bests, isMe, streak }) {
@@ -25,9 +25,9 @@ function view({ nameText, home, joined, xp, games, playtime, found, foundIds, ac
   el().innerHTML = `
   <section class="pcard panel">
     ${avatarHtml(home, nameText)}
-    <div class="pmain"><h2></h2><p class="ptitle">Level ${p.level} · ${esc(p.title)}${homeC ? ` · from ${esc(homeC.n)}` : ''}</p>
+    <div class="pmain"><h2></h2><p class="ptitle">Level ${p.level} · ${esc(p.title)}${homeC ? ` · from ${esc(name(homeC))}` : ''}</p>
       <div class="xpbar" role="img" aria-label="${p.into} of ${p.span} XP to the next level"><i style="width:${p.pct}%"></i></div>
-      <p class="note">${p.xp.toLocaleString('en')} XP · ${p.span - p.into} XP to level ${p.level + 1}${joined ? ` · playing since ${esc(joined)}` : ''}</p></div>
+      <p class="note">${p.xp.toLocaleString(LOC())} XP · ${p.span - p.into} XP to level ${p.level + 1}${joined ? ` · playing since ${esc(joined)}` : ''}</p></div>
     <div class="pact">${isMe ? (online.available() ? (online.me.profile ? '<button id="editProfile">Edit account</button>' : '<button id="signToSave" class="primary">Sign in to save it to an account</button>') : '') : ''}</div>
   </section>
   <section class="pstats">${[[games, 'games played'], [hours(playtime), 'time played'], [`${found} / ${G.C.length}`, 'countries found'], [`${achIds.length} / ${ACHIEVEMENTS.length}`, 'achievements'], ...(streak != null ? [[streak + ' 🔥', 'daily streak']] : [])].map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</section>
@@ -52,7 +52,7 @@ export async function renderProfile(friendId) {
   if (!friendId) {
     const s = localStats(), prof = online.me.profile;
     const bests = Object.entries(store.get('best', {})).map(([k, b]) => ({ k, ...b })).sort((a, b) => (INFO[modeOf(a.k)]?.[0] || '').localeCompare(INFO[modeOf(b.k)]?.[0] || ''));
-    view({ nameText: prof?.username || 'Guest player', home: prof?.home || store.get('home', ''), joined: s.first ? s.first.toLocaleDateString('en', { month: 'long', year: 'numeric' }) : '',
+    view({ nameText: prof?.username || 'Guest player', home: prof?.home || store.get('home', ''), joined: s.first ? s.first.toLocaleDateString(LOC(), { month: 'long', year: 'numeric' }) : '',
       xp: s.xp, games: s.games, playtime: s.playtime, found: s.found, foundIds: s.foundIds, achIds: s.achIds, bests, isMe: true, streak: dailyStreak() });
     return;
   }
@@ -60,7 +60,7 @@ export async function renderProfile(friendId) {
   try {
     const { profile: p, scores } = await online.playerProfile(friendId);
     if (!p) { el().innerHTML = '<p class="note">This player no longer exists.</p>'; return; }
-    view({ nameText: p.username, home: p.home, joined: new Date(p.created_at).toLocaleDateString('en', { month: 'long', year: 'numeric' }), xp: p.xp, games: p.games, playtime: p.playtime,
+    view({ nameText: p.username, home: p.home, joined: new Date(p.created_at).toLocaleDateString(LOC(), { month: 'long', year: 'numeric' }), xp: p.xp, games: p.games, playtime: p.playtime,
       found: p.found, foundIds: null, achIds: p.achievements || [], bests: scores.map(r => ({ k: r.board, v: r.value, n: r.total, t: r.seconds })), isMe: false, streak: null });
   } catch (e) { el().innerHTML = '<p class="note">Couldn’t load this profile right now.</p>'; }
 }

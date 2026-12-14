@@ -1,5 +1,5 @@
 // The game's world map: drawing, colouring, labels, zoom and the country fact card.
-import { G, $, esc, inPool, name, flag, owner, num } from './state.js';
+import { G, $, esc, inPool, name, flag, owner, num, LOC } from './state.js';
 
 const W = 1000, H = 520;
 const svg = d3.select('#map').attr('viewBox', `0 0 ${W} ${H}`);
@@ -123,7 +123,7 @@ export function silhouette(c, w = 160, h = 120, cls = 'sil') {
 export function hideTip() { tip.style.display = 'none'; }
 export function factCard(c, { hideName = false } = {}) {
   const f = flag(c), img = f ? `<img alt="" src="${f}">` : '';
-  const rows = [['Capital', c.cap || '—'], ['Population', num(c.pop) + (c.pop ? ' (2018)' : '')], ['Area', (c.area < 10 ? c.area : Math.round(c.area).toLocaleString('en')) + ' km²'],
+  const rows = [['Capital', c.cap || '—'], ['Population', num(c.pop) + (c.pop ? ' (2018)' : '')], ['Area', (c.area < 10 ? c.area : Math.round(c.area).toLocaleString(LOC())) + ' km²'],
     ['Languages', c.lang.slice(0, 3).join(', ') || '—'], ['Currency', c.cur.slice(0, 2).join(', ') || '—'], ['Region', c.ct]];
   return `${img}<b>${hideName ? '???' : esc(name(c))}</b><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 }

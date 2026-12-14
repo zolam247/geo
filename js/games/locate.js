@@ -1,5 +1,5 @@
 // Pin it: click where a country is. Points for how close you get. 10 rounds, one click each.
-import { G, $, esc, name, flag, shuffle, distance } from '../state.js';
+import { G, $, esc, name, flag, shuffle, distance, LOC } from '../state.js';
 import { ctxRef } from './ctx.js';
 
 const ROUNDS = 10, MAXP = 1000;
@@ -12,8 +12,8 @@ function show() {
   ctx().prompt(`${flag(cur) ? `<img src="${flag(cur)}" alt="">` : ''}<span>Click on <em>${esc(name(cur))}</em><small>Round ${i + 1} of ${ROUNDS} · up to ${MAXP} points — closer is better</small></span>`);
 }
 function drawLog() {
-  ctx().list.innerHTML = `<h2>Rounds <small>${total.toLocaleString('en')} points</small></h2><div class="guesses">${rounds.map(r =>
-    `<div class="grow ${r.p === MAXP ? 'win' : ''}"><span class="gn">${esc(name(G.byId[r.id]))}</span><span>${r.d ? Math.round(r.d).toLocaleString('en') + ' km off' : 'Bullseye!'}</span><span class="ar">${r.p === MAXP ? '🎯' : ''}</span><span class="pc"><i style="width:${100 * r.p / MAXP}%"></i><b>${r.p}</b></span></div>`).join('')}</div>`;
+  ctx().list.innerHTML = `<h2>Rounds <small>${total.toLocaleString(LOC())} points</small></h2><div class="guesses">${rounds.map(r =>
+    `<div class="grow ${r.p === MAXP ? 'win' : ''}"><span class="gn">${esc(name(G.byId[r.id]))}</span><span>${r.d ? Math.round(r.d).toLocaleString(LOC()) + ' km off' : 'Bullseye!'}</span><span class="ar">${r.p === MAXP ? '🎯' : ''}</span><span class="pc"><i style="width:${100 * r.p / MAXP}%"></i><b>${r.p}</b></span></div>`).join('')}</div>`;
 }
 function next() {
   clearTimeout(wait); clicked = null;
@@ -24,8 +24,8 @@ function next() {
 
 const game = {
   title: 'Pin it', noClock: true, quietTip: true, input: false, autoStart: false, pausable: false, streak: false, revealAll: false, allDots: true,
-  score: () => `<b>${total.toLocaleString('en')}</b> pts`,
-  bestText: b => `${b.v.toLocaleString('en')} pts`,
+  score: () => `<b>${total.toLocaleString(LOC())}</b> pts`,
+  bestText: b => `${b.v.toLocaleString(LOC())} pts`,
   globeTotal: () => ROUNDS,
   setup() { clearTimeout(wait); queue = shuffle(G.pool).slice(0, ROUNDS); cur = null; i = 0; total = 0; rounds = []; clicked = null; drawLog(); },
   start() { next(); },
@@ -42,7 +42,7 @@ const game = {
     const d = c === cur ? 0 : distance(c.ll, cur.ll), p = points(d);
     total += p; rounds.push({ id: cur.id, d, p });
     if (p >= MAXP * .8) G.found.add(cur.id); else G.missed.add(cur.id);
-    ctx().say(c === cur ? `🎯 Bullseye! +${p}` : `That’s ${name(c)}, ${Math.round(d).toLocaleString('en')} km away. +${p}`);
+    ctx().say(c === cur ? `🎯 Bullseye! +${p}` : `That’s ${name(c)}, ${Math.round(d).toLocaleString(LOC())} km away. +${p}`);
     if (c === cur) ctx().good(); else ctx().shake();
     ctx().map.paint(); ctx().map.fit([cur.id, c.id], 6); drawLog(); ctx().stats();
     i++; ctx().waitNext(next, i >= ROUNDS ? 'See results →' : 'Next country →');
@@ -50,8 +50,8 @@ const game = {
   end() { clearTimeout(wait); },
   result() {
     const best = rounds.filter(r => r.p === MAXP).length;
-    return { v: total, n: ROUNDS * MAXP, frac: total / (ROUNDS * MAXP), headline: `${total.toLocaleString('en')} / ${(ROUNDS * MAXP).toLocaleString('en')} points`,
-      title: 'Final score', stats: [[total.toLocaleString('en'), 'Points'], [String(best), 'Bullseyes'], [rounds.length ? Math.round(rounds.reduce((s, r) => s + r.d, 0) / rounds.length).toLocaleString('en') + ' km' : '—', 'Average miss']] };
+    return { v: total, n: ROUNDS * MAXP, frac: total / (ROUNDS * MAXP), headline: `${total.toLocaleString(LOC())} / ${(ROUNDS * MAXP).toLocaleString(LOC())} points`,
+      title: 'Final score', stats: [[total.toLocaleString(LOC()), 'Points'], [String(best), 'Bullseyes'], [rounds.length ? Math.round(rounds.reduce((s, r) => s + r.d, 0) / rounds.length).toLocaleString(LOC()) + ' km' : '—', 'Average miss']] };
   },
 };
 export default game;

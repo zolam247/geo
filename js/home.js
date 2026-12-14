@@ -1,5 +1,5 @@
 // Home menu: game cards, region / timer chips, leaderboard, history and achievements.
-import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer } from './state.js';
+import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer, LOC, name } from './state.js';
 import { showResult } from './globe.js';
 import { progressOf } from './progress.js';
 import { renderAchievements } from './achievements.js';
@@ -53,7 +53,7 @@ export const scoreText = (m, b) => {
   if (m === 'chain') return `${b.v} linked`;
   if (m === 'speed') return `${b.v} correct`;
   if (m === 'draw') return `${b.v} / 500`;
-  if (m === 'road' || m === 'locate' || m === 'popguess') return `${b.v.toLocaleString('en')} pts`;
+  if (m === 'road' || m === 'locate' || m === 'popguess') return `${b.v.toLocaleString(LOC())} pts`;
   if (m === 'sorter') return `${b.v} right`;
   return `${b.v}/${b.n}`;
 };
@@ -76,7 +76,7 @@ function renderHistory() {
     <div class="hstats"><div><b>${h.length}</b><span>Games</span></div><div><b>${esc(scoreText(G.mode, { v: best, n: last[last.length - 1].n }))}</b><span>Best</span></div><div><b>${G.mode === 'daily' ? '—' : avg.toFixed(1)}</b><span>Average</span></div></div>
     <div class="hbars" role="img" aria-label="Scores of your last ${last.length} games">${last.map(r => {
       const d = new Date(r.d);
-      return `<div title="${esc(d.toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ': ' + scoreText(G.mode, r))}"><i style="height:${Math.max(3, 100 * r.v / max)}%"></i></div>`;
+      return `<div title="${esc(d.toLocaleDateString(LOC(), { month: 'short', day: 'numeric' }) + ': ' + scoreText(G.mode, r))}"><i style="height:${Math.max(3, 100 * r.v / max)}%"></i></div>`;
     }).join('')}</div><p class="note">Last ${last.length} games, oldest on the left.</p>`;
 }
 
@@ -91,9 +91,9 @@ function heroStats() {
 function countryOfDay() {
   const list = G.C.filter(c => c.pop && c.area > 1000); if (!list.length) return;
   const c = list[Math.floor(seeded('cotd-' + today())() * list.length)];
-  const f = flag(c), nb = c.nb.map(id => G.byId[id]?.n).filter(Boolean);
-  const rows = [['Capital', c.cap], ['Population', num(c.pop) + ' (2018)'], ['Area', Math.round(c.area).toLocaleString('en') + ' km²'], ['Languages', c.lang.slice(0, 3).join(', ')], ['Currency', c.cur.slice(0, 2).join(', ')], ['Neighbours', nb.length ? nb.slice(0, 6).join(', ') + (nb.length > 6 ? ` and ${nb.length - 6} more` : '') : 'None — no land borders']];
-  $('#cotd').innerHTML = `<h2>Country of the day <small>${esc(c.ct)}</small></h2><div class="cotd">${f ? `<img src="${f}" alt="Flag of ${esc(c.n)}">` : ''}<b>${esc(c.n)}</b></div>
+  const f = flag(c), nb = c.nb.map(id => G.byId[id] && name(G.byId[id])).filter(Boolean);
+  const rows = [['Capital', c.cap], ['Population', num(c.pop) + ' (2018)'], ['Area', Math.round(c.area).toLocaleString(LOC()) + ' km²'], ['Languages', c.lang.slice(0, 3).join(', ')], ['Currency', c.cur.slice(0, 2).join(', ')], ['Neighbours', nb.length ? nb.slice(0, 6).join(', ') + (nb.length > 6 ? ` and ${nb.length - 6} more` : '') : 'None — no land borders']];
+  $('#cotd').innerHTML = `<h2>Country of the day <small>${esc(c.ct)}</small></h2><div class="cotd">${f ? `<img src="${f}" alt="${esc(name(c))}">` : ''}<b>${esc(name(c))}</b></div>
     <dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || '—')}</dd>`).join('')}</dl>`;
 }
 
@@ -217,6 +217,6 @@ export function weekly() { const w = Math.floor(weekStart().getTime() / 6048e5);
 function renderWeekly() {
   const w = weekly(), ends = new Date(weekStart().getTime() + 6 * 864e5);
   const b = store.get('best', {})[boardKey(w.mode, w.region, w.timer ?? G.timer)];
-  $('#weekly').innerHTML = `<span class="wkicon" aria-hidden="true">🏆</span><span class="wktext"><small>Weekly challenge · ends ${ends.toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' })}</small><b>${esc(w.title)}</b></span>
+  $('#weekly').innerHTML = `<span class="wkicon" aria-hidden="true">🏆</span><span class="wktext"><small>Weekly challenge · ends ${ends.toLocaleDateString(LOC(), { weekday: 'long', month: 'short', day: 'numeric' })}</small><b>${esc(w.title)}</b></span>
     <span class="wkbest">${b ? 'Your best: ' + esc(scoreText(w.mode, b)) : 'Not played yet'}</span><span class="wkgo">Play →</span>`;
 }

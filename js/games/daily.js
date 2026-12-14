@@ -1,6 +1,6 @@
 // Daily mystery country: one hidden country per day, six guesses.
 // Each wrong guess shows how far away it is and in which direction.
-import { G, $, esc, name, flag, store, today, seeded, pick, distance, bearing, arrow } from '../state.js';
+import { G, $, esc, name, flag, store, today, seeded, pick, distance, bearing, arrow, LOC } from '../state.js';
 import { ctxRef } from './ctx.js';
 import { submitDaily } from '../online.js';
 
@@ -46,7 +46,7 @@ function showPrompt() {
 function drawRows() {
   const rows = guesses.map(id => {
     const c = G.byId[id], p = pct(c), right = c === target;
-    const km = Math.round(distance(c.ll, target.ll)).toLocaleString('en');
+    const km = Math.round(distance(c.ll, target.ll)).toLocaleString(LOC());
     return `<div class="grow ${right ? 'win' : ''}"><span class="gn">${flag(c) ? `<img src="${flag(c)}" alt="">` : ''}${esc(name(c))}</span><span>${right ? '🎉' : km + ' km'}</span><span class="ar">${right ? '' : arrow(bearing(c.ll, target.ll))}</span><span class="pc"><i style="width:${p}%"></i><b>${p}%</b></span></div>`;
   });
   for (let i = guesses.length; i < MAX; i++) rows.push('<div class="grow empty"><span></span></div>');
@@ -93,7 +93,7 @@ const game = {
     el.value = ''; guesses.push(c.id);
     if (c === target) { won = true; save(); drawRows(); showPrompt(); ctx().map.paint(); ctx().good(); ctx().finish('won'); return; }
     save(); drawRows(); showPrompt(); ctx().map.paint(); ctx().map.pop(c.id); ctx().stats();
-    ctx().say(`${name(c)}: ${Math.round(distance(c.ll, target.ll)).toLocaleString('en')} km away, go ${['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(bearing(c.ll, target.ll) / 45) % 8]}.`);
+    ctx().say(`${name(c)}: ${Math.round(distance(c.ll, target.ll)).toLocaleString(LOC())} km away, go ${['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(bearing(c.ll, target.ll) / 45) % 8]}.`);
     if (guesses.length >= MAX) ctx().finish('lost');
   },
   enter() { ctx().say('That isn’t a country name I know — check the spelling.'); ctx().shake(); },

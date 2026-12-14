@@ -2,6 +2,7 @@
 import { G, $, norm, loadSettings } from './state.js';
 import { initHome, renderHome, renderOnline, showView, homeView, setRecordsOpener } from './home.js';
 import { renderRecords, initRecords } from './records.js';
+import { initI18n } from './i18n.js';
 import { initGame, newGame, pauseIfRunning, onPick } from './game.js';
 import { initMap } from './map.js';
 import { initGlobe, startSpin, stopSpin, drawStars } from './globe.js';
@@ -40,6 +41,7 @@ function play() {
 
 async function boot() {
   loadSettings();
+  initI18n();
   const C = await (await fetch('data/countries.json')).json();
   G.C = C;
   for (const c of C) {

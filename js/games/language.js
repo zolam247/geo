@@ -32,14 +32,14 @@ function next() {
   show(); ctx().stats(); drawLog();
 }
 function drawLog() {
-  ctx().list.innerHTML = `<h2>Rounds <small>${total} points</small></h2>` + log.slice().reverse().map(r => `<div class="round"><b>${esc(r.l)} <small>${r.ok ? `✓ ${esc(r.ok)} · +${r.p}` : '✗ skipped'}</small></b>
-    <div class="chips">${r.all.map(id => { const c = G.byId[id]; return `<span class="chip ${c.n === r.ok ? 'ok' : ''}">${esc(name(c))}&nbsp;<small class="pts">${nichePoints(c, r.all)}</small></span>`; }).join('')}</div></div>`).join('')
+  ctx().list.innerHTML = `<h2>Rounds <small>${total} points</small></h2>` + log.slice().reverse().map(r => `<div class="round"><b>${esc(r.l)} <small>${r.ok ? `✓ ${esc(name(G.byId[r.ok]))} · +${r.p}` : '✗ skipped'}</small></b>
+    <div class="chips">${r.all.map(id => { const c = G.byId[id]; return `<span class="chip ${c.id === r.ok ? 'ok' : ''}">${esc(name(c))}&nbsp;<small class="pts">${nichePoints(c, r.all)}</small></span>`; }).join('')}</div></div>`).join('')
     + '<p class="note">The more niche the better: for each language, its least populous country scores 100 and the biggest scores the least. After each round you see every country that fits and its points.</p>';
 }
 function close(c, skipped = false) {
   answered = true; $('#q').disabled = true;
   const p = c ? nichePoints(c, cur[1]) : 0; total += p;
-  log.push({ l: cur[0], ok: c ? c.n : null, p, all: cur[1].slice().sort((a, b) => G.byId[a].pop - G.byId[b].pop) });
+  log.push({ l: cur[0], ok: c ? c.id : null, p, all: cur[1].slice().sort((a, b) => G.byId[a].pop - G.byId[b].pop) });
   drawLog(); ctx().stats();
   if (skipped) { next(); return; }
   ctx().waitNext(next, i + 1 >= rounds.length ? 'See results →' : 'Next language →');

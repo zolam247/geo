@@ -8,7 +8,8 @@ export const TIMERS = [0, 5, 10, 15, 20, 30];
 
 export const G = {
   C: [], byId: {}, lookup: {}, flags: null, flagUrl: {},
-  mode: 'type', region: 'World', timer: 15, lang: 'en', // interface is always English; answers accepted in any language
+  mode: 'type', region: 'World', timer: 15,
+  lang: (() => { try { return localStorage.getItem('nec:lang') === '"fr"' ? 'fr' : 'en'; } catch (e) { return 'en'; } })(), // answers are accepted in any language either way
   impl: null,                                            // the active game module
   pool: [], found: new Set(), missed: new Set(), revealed: false,
   state: 'idle', t0: 0, elapsed: 0, tick: null,
@@ -32,13 +33,14 @@ export const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/&/g, ' and ').replace(/\bst\.?\s/g, 'saint ')
   .replace(/^(the|le|la|les|l'|el)\s*/, '').replace(/[^\p{L}\p{N}]/gu, '');
 export const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-export const num = n => n == null ? '—' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' billion' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : Math.round(n).toLocaleString('en');
+export const num = n => n == null ? '—' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' billion' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : Math.round(n).toLocaleString(G.lang === 'fr' ? 'fr-CA' : 'en');
 export const shuffle = (a, rnd = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const pick = (a, rnd = Math.random) => a[rnd() * a.length | 0];
 export const inPool = id => G.pool.some(c => c.id === id);
-export const name = c => c.n;
-export const firstLetter = c => norm(c.n)[0];
-export const lastLetter = c => { const k = norm(c.n); return k[k.length - 1]; };
+export const name = c => G.lang === 'fr' ? (c.fr || c.n) : c.n;
+export const LOC = () => G.lang === 'fr' ? 'fr-CA' : 'en';
+export const firstLetter = c => norm(name(c))[0];
+export const lastLetter = c => { const k = norm(name(c)); return k[k.length - 1]; };
 
 // seeded random numbers (for the daily game)
 export function seeded(seed) {

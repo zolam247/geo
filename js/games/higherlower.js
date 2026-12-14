@@ -1,11 +1,11 @@
 // Higher or lower: which of two countries has more people, or more land?
-import { G, $, esc, name, flag, pick, num } from '../state.js';
+import { G, $, esc, name, flag, pick, num, LOC } from '../state.js';
 import { ctxRef } from './ctx.js';
 
 const ctx = () => ctxRef.ctx;
 let a = null, b = null, metric = 'pop', answered = false, streak = 0, wait = 0, seen = [];
 const val = (c, m = metric) => m === 'pop' ? c.pop : c.area;
-const fmtVal = (c, m = metric) => m === 'pop' ? num(c.pop) + ' people' : Math.round(c.area).toLocaleString('en') + ' km²';
+const fmtVal = (c, m = metric) => m === 'pop' ? num(c.pop) + ' people' : Math.round(c.area).toLocaleString(LOC()) + ' km²';
 const Q = { pop: 'Which has more people?', area: 'Which is bigger by area?' };
 
 function draw() {

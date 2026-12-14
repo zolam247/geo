@@ -447,3 +447,4 @@ small.pts{font-size:11px;color:var(--amber);font-weight:700}
 .rcard .board .pos{font-size:16px}
 .ghost.small{align-self:flex-start;min-height:38px;font-size:14px}
 .board.top50{max-height:440px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.langbtn{min-width:52px;font-weight:700;letter-spacing:.05em}
