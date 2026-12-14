@@ -352,9 +352,9 @@ small.pts{font-size:11px;color:var(--amber);font-weight:700}
 .optgroup label{display:flex;align-items:center;gap:6px;min-height:40px;font-size:14px;color:var(--mute);cursor:pointer}
 .optgroup input{width:18px;height:18px;accent-color:var(--cyan)}
 /* the daily mystery is the featured card: two columns wide, so the grid rows stay full */
-.modes.four .mode[data-mode=daily]{grid-column:span 2;background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(94,231,255,.06));border-color:rgba(255,200,87,.45)}
+.modes.four .mode[data-mode=daily]{background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(94,231,255,.06));border-color:rgba(255,200,87,.45)}
 .modes.four .mode[data-mode=daily] svg{stroke:var(--amber)}
-@media(max-width:600px){.modes.four .mode[data-mode=daily]{grid-column:1/-1}}
+
 /* ---------- profile ---------- */
 .topbar{gap:8px}
 #profileBody{padding-block:24px 56px;display:grid;gap:16px}
