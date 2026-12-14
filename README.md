@@ -2,6 +2,8 @@
 
 A browser geography quiz covering 197 countries (UN members plus Vatican City, Palestine, Kosovo and Taiwan).
 
+A home menu with a spinning globe lets you pick the mode, region, timer and language; the game itself uses a dark, space-style map.
+
 ## Modes
 - **Type countries** – name them all; each one turns green on the map.
 - **Click on map** – you're given a name, click the country (3 tries).
@@ -33,4 +35,19 @@ then open http://localhost:8000. Deploys as a static site (no build step).
 - Countries, capitals, translations: [world-countries](https://github.com/mledoze/countries)
 - Flags: [flag-icons](https://github.com/lipis/flag-icons)
 
-Regenerate with `npm i world-atlas@2 world-countries flag-icons` then `node tools/build.js .`
+Regenerate with `npm i world-atlas@2 world-countries flag-icons` then `node tools/build.js` (writes to `data/`).
+
+## Project layout
+```
+index.html          markup for the home menu and the game screen
+css/style.css       all styles (dark space theme)
+js/main.js          boot: loads data, switches between home and game
+js/state.js         shared state, helpers, saved settings and best scores
+js/i18n.js          English / French interface text
+js/home.js          home menu (mode cards, region/timer/language chips)
+js/globe.js         spinning home-screen globe and starfield
+js/map.js           game map: drawing, colours, labels, zoom, tooltip
+js/game.js          rules for every mode, timer, stats, list, summary
+data/               countries.json, world.json (map), globe.json, flags.json
+tools/build.js      regenerates the data files
+```

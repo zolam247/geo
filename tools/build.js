@@ -1,7 +1,7 @@
 // Regenerates countries.js, world.json, flags.json.
 // npm i world-atlas@2 world-countries flag-icons ; node tools/build.js <outdir>
 const fs=require('fs'),path=require('path');
-const out=process.argv[2]||'.';
+const out=process.argv[2]||'data';
 const c=require('world-countries'),t=JSON.parse(JSON.stringify(require('world-atlas/countries-50m.json')));
 const play=c.filter(a=>a.unMember||['VAT','PSE','UNK','TWN'].includes(a.cca3));
 const fix={'Somaliland':'706','N. Cyprus':'196','Kosovo':'XK'};
