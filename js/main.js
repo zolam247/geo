@@ -6,7 +6,8 @@ import { initMap } from './map.js';
 import { initGlobe, startSpin, stopSpin, drawStars } from './globe.js';
 import { initLeaderboard } from './leaderboard.js';
 import { initOnline, onAuth } from './online.js';
-import { initAccount } from './account.js';
+import { initAccount, setProfileOpener } from './account.js';
+import { renderProfile } from './profile.js';
 import { initRooms, createRoom, joinRoom } from './rooms.js';
 
 drawStars();
@@ -14,7 +15,7 @@ addEventListener('resize', () => { clearTimeout(drawStars.t); drawStars.t = setT
 
 let mapStarted = false;
 function show(screen) {
-  for (const s of ['home', 'game', 'room']) $('#' + s).hidden = screen !== s;
+  for (const s of ['home', 'game', 'room', 'profile']) $('#' + s).hidden = screen !== s;
   try { location.hash = screen === 'game' ? 'play' : ''; } catch (e) { /* not allowed here */ }
   scrollTo(0, 0);
 }
@@ -45,6 +46,10 @@ async function boot() {
   initHome(play);
   initGame(goHome);
   initRooms(goHome);
+  const openProfile = id => { stopSpin(); show('profile'); renderProfile(id || null); };
+  setProfileOpener(openProfile);
+  $('#profileBtn').onclick = () => openProfile(null);
+  $('#profileHome').onclick = goHome;
   $('#homeBtn').onclick = goHome;
   renderHome();
   initGlobe().then(renderHome).catch(() => {});

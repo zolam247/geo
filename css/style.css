@@ -355,3 +355,24 @@ small.pts{font-size:11px;color:var(--amber);font-weight:700}
 .modes.four .mode[data-mode=daily]{grid-column:span 2;background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(94,231,255,.06));border-color:rgba(255,200,87,.45)}
 .modes.four .mode[data-mode=daily] svg{stroke:var(--amber)}
 @media(max-width:600px){.modes.four .mode[data-mode=daily]{grid-column:1/-1}}
+/* ---------- profile ---------- */
+.topbar{gap:8px}
+#profileBody{padding-block:24px 56px;display:grid;gap:16px}
+.pcard{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center}
+.avatar{width:96px;height:96px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#2a4c9a,#0b1846);box-shadow:0 0 0 3px var(--cyan),0 0 30px rgba(94,231,255,.35)}
+.avatar img{height:100%;width:auto;max-width:none}.avatar.letter{font-size:44px;font-weight:800}
+.pmain h2{font-size:clamp(26px,4vw,38px);margin:0}
+.ptitle{color:var(--amber);font-weight:600;margin:6px 0 10px}
+.xpbar{height:12px;border-radius:6px;background:rgba(120,150,255,.12);overflow:hidden;max-width:520px}.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--cyan))}
+.pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pstats div{padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}.pstats b{display:block;font-size:26px;font-weight:800}.pstats span{font-size:13px;color:var(--mute)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.pgrid .board li{grid-template-columns:1.5em 1fr auto auto}
+.big1{font-size:48px;font-weight:800;margin:0}.big1 small{font-size:20px;color:var(--mute)}
+.xpline{margin:4px 0 0;color:var(--amber);font-weight:600}
+.linkish{background:none;border:0;padding:0;min-height:36px;color:var(--cyan);font-weight:600}
+.danger{margin-top:18px}.danger summary{cursor:pointer;color:#ff9aa4;min-height:36px;display:flex;align-items:center}
+.dangerbtn{background:rgba(255,95,109,.2);border-color:var(--bad)}
+#homeSel{min-height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(4,8,24,.7);padding:0 10px;font-size:16px}
+.toast.xp{border-color:rgba(94,231,255,.5)}
+@media(max-width:600px){.pcard{grid-template-columns:auto 1fr}.pact{grid-column:1/-1}.avatar{width:72px;height:72px}}

@@ -24,10 +24,10 @@ async function setUser(user) {
   if ((user?.id || null) === (me.user?.id || null) && me.profile) { me.user = user; return; }
   me.user = user; me.profile = null;
   if (user) {
-    const { data } = await sb.from('profiles').select('id, username').eq('id', user.id).maybeSingle();
+    const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     me.profile = data;
     if (!data && user.user_metadata?.username) { try { await createProfile(user.user_metadata.username); } catch (e) { /* asked again in the account panel */ } }
-    if (me.profile) uploadLocalBests();
+    if (me.profile) { uploadLocalBests(); await syncDown().catch(e => console.warn('sync', e)); }
   }
   emit();
 }
@@ -56,9 +56,9 @@ export async function signInGoogle() {
 export async function signOut() { await sb.auth.signOut(); }
 export async function createProfile(username) {
   if (!validName(username)) throw new Error('Usernames are 3–20 letters, numbers or _.');
-  const { data, error } = await sb.from('profiles').insert({ id: me.user.id, username }).select('id, username').single();
+  const { data, error } = await sb.from('profiles').insert({ id: me.user.id, username }).select('*').single();
   if (error) throw new Error(error.code === '23505' ? 'That username is taken.' : error.message);
-  me.profile = data; emit(); uploadLocalBests();
+  me.profile = data; emit(); uploadLocalBests(); syncDown().catch(() => {});
 }
 
 /* ---------- scores ---------- */
@@ -116,3 +116,67 @@ export async function myH2H() {
   const { data } = await sb.from('h2h_stats').select('wins, played').eq('user_id', me.user.id).maybeSingle();
   return data || { wins: 0, played: 0 };
 }
+
+/* ---------- profiles ---------- */
+export async function playerProfile(id) {
+  const [{ data: profile }, { data: scores }] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', id).maybeSingle(),
+    sb.from('scores').select('board, value, total, seconds').eq('user_id', id).order('board'),
+  ]);
+  return { profile, scores: scores || [] };
+}
+export async function updateUsername(n) {
+  if (!validName(n)) throw new Error('Usernames are 3–20 letters, numbers or _.');
+  const { data, error } = await sb.from('profiles').update({ username: n }).eq('id', me.user.id).select('*').single();
+  if (error) throw new Error(error.code === '23505' ? 'That username is taken.' : error.message);
+  me.profile = data; emit();
+}
+export async function setHome(id) {
+  const { data, error } = await sb.from('profiles').update({ home: id || '' }).eq('id', me.user.id).select('*').single();
+  if (error) throw error; me.profile = data; emit();
+}
+export async function changePassword(p) {
+  if (!p || p.length < 6) throw new Error('Use at least 6 characters.');
+  const { error } = await sb.auth.updateUser({ password: p }); if (error) throw error;
+}
+export async function deleteAccount() {
+  const { error } = await sb.rpc('delete_me'); if (error) throw error;
+  store.set('uploaded:' + me.user.id, false);
+  await sb.auth.signOut();
+}
+
+/* ---------- sync between devices ---------- */
+// What follows a player around: game history, bests, achievements, countries found, daily log, XP, last results.
+const SYNC = ['history', 'best', 'ach', 'ever', 'dailyLog', 'xp', 'results', 'home'];
+function merge(local, remote) {
+  const out = { ...remote, ...local };
+  const h = new Map(); for (const r of [...(remote.history || []), ...(local.history || [])]) h.set(r.d + '|' + r.k, r);
+  out.history = [...h.values()].sort((a, b) => a.d - b.d).slice(-400);
+  out.best = { ...(remote.best || {}) };
+  for (const [k, b] of Object.entries(local.best || {})) { const o = out.best[k]; if (!o || b.v > o.v || (b.v === o.v && b.t < o.t)) out.best[k] = b; }
+  out.ach = { ...(local.ach || {}), ...(remote.ach || {}) };
+  out.ever = [...new Set([...(remote.ever || []), ...(local.ever || [])])];
+  out.dailyLog = { ...(local.dailyLog || {}), ...(remote.dailyLog || {}) };
+  out.xp = Math.max(remote.xp || 0, local.xp || 0);
+  out.results = { ...(remote.results || {}), ...(local.results || {}) };
+  out.home = local.home || remote.home || '';
+  return out;
+}
+const localData = () => Object.fromEntries(SYNC.map(k => [k, store.get(k, undefined)]).filter(([, v]) => v !== undefined));
+async function syncDown() {
+  if (!me.profile) return;
+  const { data } = await sb.from('user_data').select('data').eq('user_id', me.user.id).maybeSingle();
+  const merged = merge(localData(), data?.data || {});
+  for (const k of SYNC) if (merged[k] !== undefined) store.set(k, merged[k]);
+  await pushNow();
+}
+async function pushNow() {
+  if (!me.profile) return;
+  const d = localData(), h = d.history || [];
+  await sb.from('user_data').upsert({ user_id: me.user.id, data: d, updated_at: new Date().toISOString() });
+  const pub = { xp: d.xp || 0, games: h.length, playtime: h.reduce((s, r) => s + (r.t || 0), 0), found: (d.ever || []).length, achievements: Object.keys(d.ach || {}) };
+  const { data } = await sb.from('profiles').update(pub).eq('id', me.user.id).select('*').single();
+  if (data) me.profile = data;
+}
+let pushTimer = 0;
+export function syncUp() { if (!sb || !me.profile) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => pushNow().catch(e => console.warn('sync', e)), 1500); }

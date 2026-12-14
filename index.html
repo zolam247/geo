@@ -9,7 +9,7 @@
 <canvas id="stars" aria-hidden="true"></canvas>
 
 <main id="home" class="screen">
- <div class="wrap topbar"><button id="accountBtn" class="ghost" hidden>Sign in</button></div>
+ <div class="wrap topbar"><button id="profileBtn" class="ghost">👤 Profile</button><button id="accountBtn" class="ghost" hidden>Sign in</button></div>
  <section class="hero wrap">
   <div class="hero-text">
    <p class="kicker">Geography games</p>
@@ -84,6 +84,11 @@
 <main id="room" class="screen" hidden>
  <header class="bar"><div class="wrap top"><button id="roomHome" class="ghost">← Leave room</button><h1>Head-to-head flags</h1><div class="stats"><span>Room <b id="roomCode"></b></span></div></div></header>
  <section class="wrap" id="roomBody"></section>
+</main>
+
+<main id="profile" class="screen" hidden>
+ <header class="bar"><div class="wrap top"><button id="profileHome" class="ghost">← Home</button><h1 id="profileTitle">Your profile</h1></div></header>
+ <div class="wrap" id="profileBody"></div>
 </main>
 
 <div id="acc" role="dialog" aria-modal="true" aria-label="Account"><div class="box" id="accbox"></div></div>

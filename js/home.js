@@ -1,6 +1,7 @@
 // Home menu: game cards, region / timer chips, leaderboard, history and achievements.
 import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer } from './state.js';
 import { showResult } from './globe.js';
+import { progressOf } from './progress.js';
 import { renderAchievements } from './achievements.js';
 import { renderBoard } from './leaderboard.js';
 import { dailyStreak } from './games/daily.js';
@@ -45,7 +46,7 @@ export const INFO = {
   popguess: ['Population guess', 'Slide to how many people live in each country. Closer scores more.'],
   road: ['Road trip', 'Connect two countries through the neighbours in between.'],
 };
-const scoreText = (m, b) => {
+export const scoreText = (m, b) => {
   if (m === 'daily') return b.v ? `${7 - b.v}/6` : 'X/6';
   if (m === 'hl') return `${b.v} in a row`;
   if (m === 'chain') return `${b.v} linked`;
@@ -80,7 +81,8 @@ function renderHistory() {
 function heroStats() {
   const h = history(), named = store.get('ever', []).length;
   const ach = Object.keys(store.get('ach', {})).length;
-  const items = [[h.length, 'games played'], [named + ' / ' + G.C.length, 'countries you’ve found'], [ach, 'achievements'], [dailyStreak() + ' 🔥', 'daily streak']];
+  const pr = progressOf();
+  const items = [[`Lv ${pr.level}`, pr.title], [named + ' / ' + G.C.length, 'countries you’ve found'], [ach, 'achievements'], [dailyStreak() + ' 🔥', 'daily streak']];
   $('#heroStats').innerHTML = items.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
 // Country of the day: the same pick for everyone on a given date

@@ -19,6 +19,8 @@ import explore from './games/explore.js';
 import language from './games/language.js';
 import popguess from './games/popguess.js';
 import { blip, soundOn, setSound } from './sound.js';
+import { awardXP } from './progress.js';
+import { syncUp } from './online.js';
 import { ctxRef } from './games/ctx.js';
 
 export const GAMES = { ...classic, daily, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess };
@@ -165,6 +167,8 @@ export function finish(why) {
   showBest();
   say(res.title);
   const unlocked = checkAchievements(G.mode, G.region, res);
+  res.xp = awardXP(res, isBest);
+  syncUp();
   if (isBest || res.frac >= .5 || res.win) { confetti(isBest ? 200 : 120); blip('win'); }
   summary(res, isBest, unlocked);
 }
@@ -174,6 +178,7 @@ function summary(res, isBest, unlocked) {
   const rank = res.rank ?? rankFor(res.frac ?? 0);
   const shareText = res.share || `🌍 ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
   $('#sumbox').innerHTML = `<p class="rank">${esc(rank)}</p><h2>${esc(res.title)}</h2>${isBest ? '<span class="nb">New best!</span>' : ''}
+    <p class="xpline">+${res.xp} XP</p>
     <div class="big">${(res.stats || []).map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     ${res.html || ''}
     ${unlocked.length ? `<h3>Achievements unlocked</h3><div class="badges small">${unlocked.map(a => `<div class="badge on"><i>${a.icon}</i><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`).join('')}</div>` : ''}
