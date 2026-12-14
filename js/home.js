@@ -118,7 +118,7 @@ export const setRecordsOpener = fn => { openRecords = fn; };
 export const homeView = () => view;
 export function showView(v, anchor) {
   view = v;
-  $('#landing').hidden = v !== 'landing'; $('#gamesPage').hidden = v !== 'games';
+  $('#landing').hidden = v !== 'landing'; $('#gamesPage').hidden = v !== 'games' && v !== 'daily';
   document.querySelectorAll('.navlinks [data-nav]').forEach(b => b.setAttribute('aria-current', b.dataset.nav === v ? 'page' : 'false'));
   if (anchor) setTimeout(() => $(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); else scrollTo(0, 0);
 }
@@ -127,10 +127,10 @@ export function initHome(onPlay, goHomeScreen) {
   $('.topnav').addEventListener('click', e => {
     const b = e.target.closest('[data-nav]'); if (!b) return;
     const n = b.dataset.nav;
-    if (n === 'daily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
     toHome();
+    if (n === 'daily') { cat = 'daily'; store.set('homeCat', cat); $('#gsearch').value = ''; renderGames(); showView('daily'); return; }
     if (n === 'board') { openRecords(); return; }
-    if (n === 'top') showView('landing'); else if (n === 'games') showView('games');
+    if (n === 'top') showView('landing'); else if (n === 'games') { if (cat === 'daily') { cat = 'all'; store.set('homeCat', cat); renderGames(); } showView('games'); }
   });
   $('#gsearch').addEventListener('input', renderGames);
   $('#home').addEventListener('click', e => {
@@ -184,7 +184,7 @@ const CATS = [
   ['all', 'All games', null],
   ['map', 'Map', ['type', 'click', 'explore', 'locate', 'borders', 'road']],
   ['flags', 'Flags and capitals', ['flag', 'cap', 'rcap', 'language']],
-  ['daily', 'Daily', ['daily']],
+  ['daily', 'Daily', [...ONCE_A_DAY]],
   ['puzzles', 'Puzzles', ['shapes', 'draw', 'hl', 'popguess', 'chain']],
   ['speed', 'Speed', ['speed', 'sorter']],
 ];
