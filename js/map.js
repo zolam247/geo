@@ -1,5 +1,5 @@
 // The game's world map: drawing, colouring, labels, zoom and tooltip.
-import { G, $, esc, inPool, name, flag } from './state.js';
+import { G, $, esc, inPool, name, flag, owner } from './state.js';
 import { t } from './i18n.js';
 
 const W = 1000, H = 520;
@@ -34,7 +34,7 @@ export async function initMap(pick) {
   project(); paint(); fit();
 }
 
-function pickAt(e) { const d = d3.select(e.target).datum(); return d && G.byId[d.id] || null; }
+function pickAt(e) { const d = d3.select(e.target).datum(); return d && G.byId[owner(d.id)] || null; }
 
 export function project() {
   if (!paths) return;
@@ -78,7 +78,7 @@ function cls(id) {
 
 export function paint() {
   if (!paths) return;
-  paths.attr('class', d => 'c ' + cls(d.id));
+  paths.attr('class', d => 'c ' + cls(owner(d.id)));
   dots.attr('class', c => cls(c.id)).attr('display', c => inPool(c.id) ? null : 'none');
   drawLabels();
 }
@@ -94,7 +94,7 @@ export function drawLabels() {
     .attr('display', id => { const i = info[id]; return (i.dot ? K > 3 : i.a * K * K > 900) ? null : 'none'; });
 }
 
-function both(id) { return [paths.filter(d => d.id === id), dots.filter(d => d.id === id)]; }
+function both(id) { return [paths.filter(d => owner(d.id) === id), dots.filter(d => d.id === id)]; }
 export function pop(id) { if (paths) both(id).forEach(s => s.classed('pop', true)); }
 export function flash(id) { if (paths) both(id).forEach(s => { s.classed('flash', true); setTimeout(() => s.classed('flash', false), 900); }); }
 

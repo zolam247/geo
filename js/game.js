@@ -82,9 +82,9 @@ function hit(c) {
   drawCell(c); counts(); map.paint(); map.pop(c.id);
   document.getElementById('cell-' + c.id)?.classList.add('pop');
   const q = $('#q'); q.classList.add('hit'); setTimeout(() => q.classList.remove('hit'), 400);
-  stats();
+  stats(); saveResult();
 }
-function miss(c) { G.missed.add(c.id); G.streak = 0; drawCell(c); map.paint(); stats(); }
+function miss(c) { G.missed.add(c.id); G.streak = 0; drawCell(c); map.paint(); stats(); saveResult(); }
 function shake() { const q = $('#q'); q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); }
 function wrong(key, ...a) {
   G.tries++; G.streak = 0; stats(); shake();
@@ -130,7 +130,7 @@ function finish(why) {
   const all = store.get('best', {}), k = bestKey(), b = all[k];
   const isBest = G.found.size > 0 && (!b || G.found.size > b.f || (G.found.size === b.f && G.elapsed < b.time));
   if (isBest) { all[k] = { f: G.found.size, n: G.pool.length, time: G.elapsed }; store.set('best', all); }
-  saveResult();
+  saveResult(true);
   showBest(); say(t(why)); summary(why, isBest);
 }
 function summary(why, isBest) {

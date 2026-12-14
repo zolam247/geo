@@ -1,5 +1,5 @@
 // Spinning globe on the home screen, plus the starfield behind every screen.
-import { $ } from './state.js';
+import { $, owner } from './state.js';
 
 let land = null, timer = null, rot = [20, -18], dragging = false, target = null;
 let found = new Set(), missed = new Set();
@@ -60,12 +60,13 @@ function draw() {
   // graticule
   ctx.beginPath(); path(d3.geoGraticule10()); ctx.strokeStyle = 'rgba(140,180,255,.12)'; ctx.lineWidth = .6; ctx.stroke();
   // land
-  ctx.beginPath(); for (const f of land) if (!found.has(f.id) && !missed.has(f.id)) path(f);
+  const id = f => owner(f.id);
+  ctx.beginPath(); for (const f of land) if (!found.has(id(f)) && !missed.has(id(f))) path(f);
   ctx.fillStyle = '#2a4c9a'; ctx.fill(); ctx.strokeStyle = 'rgba(150,200,255,.45)'; ctx.lineWidth = .5; ctx.stroke();
   for (const [set, col, glow] of [[missed, '#ff5f6d', 'rgba(255,95,109,.8)'], [found, '#3ddc84', 'rgba(61,220,132,.9)']]) {
     if (!set.size) continue;
     ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 8;
-    ctx.beginPath(); for (const f of land) if (set.has(f.id)) path(f);
+    ctx.beginPath(); for (const f of land) if (set.has(id(f))) path(f);
     ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = 'rgba(4,8,24,.5)'; ctx.lineWidth = .5; ctx.stroke(); ctx.restore();
   }
   // rim light
