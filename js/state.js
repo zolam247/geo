@@ -1,15 +1,15 @@
-// Shared game state and small helpers.
+// Shared game state, constants and small helpers.
 export const CONTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
-export const MODES = ['type', 'click', 'cap', 'flag'];
+export const CLASSIC = ['type', 'click', 'cap', 'rcap', 'flag'];
+export const EXTRA = ['daily', 'borders', 'hl', 'chain', 'speed', 'road'];
+export const MODES = [...CLASSIC, ...EXTRA];
 export const TIMERS = [0, 5, 10, 15, 20, 30];
 
 export const G = {
   C: [], byId: {}, lookup: {}, flags: null, flagUrl: {},
-  mode: 'type', region: 'World', timer: 15,
-  // interface is always English; answers are still accepted in any language
-  lang: 'en',
+  mode: 'type', region: 'World', timer: 15, lang: 'en', // interface is always English; answers accepted in any language
+  impl: null,                                            // the active game module
   pool: [], found: new Set(), missed: new Set(), revealed: false,
-  queue: [], cur: null, tries: 0,
   state: 'idle', t0: 0, elapsed: 0, tick: null,
   streak: 0, bestStreak: 0, lastHit: 0,
 };
@@ -31,9 +31,34 @@ export const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/&/g, ' and ').replace(/\bst\.?\s/g, 'saint ')
   .replace(/^(the|le|la|les|l'|el)\s*/, '').replace(/[^\p{L}\p{N}]/gu, '');
 export const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-export const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const num = n => n == null ? '—' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' billion' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : Math.round(n).toLocaleString('en');
+export const shuffle = (a, rnd = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const pick = (a, rnd = Math.random) => a[rnd() * a.length | 0];
 export const inPool = id => G.pool.some(c => c.id === id);
-export const name = c => G.lang === 'fr' ? c.fr : c.n;
+export const name = c => c.n;
+export const firstLetter = c => norm(c.n)[0];
+export const lastLetter = c => { const k = norm(c.n); return k[k.length - 1]; };
+
+// seeded random numbers (for the daily game)
+export function seeded(seed) {
+  let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+export function today(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+// distance (km) and compass direction between two [lat, lng] points
+export function distance(a, b) {
+  const R = 6371, r = x => x * Math.PI / 180, dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+export function bearing(a, b) {
+  const r = x => x * Math.PI / 180, y = Math.sin(r(b[1] - a[1])) * Math.cos(r(b[0]));
+  const x = Math.cos(r(a[0])) * Math.sin(r(b[0])) - Math.sin(r(a[0])) * Math.cos(r(b[0])) * Math.cos(r(b[1] - a[1]));
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+export const ARROWS = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
+export const arrow = deg => ARROWS[Math.round(deg / 45) % 8];
 
 export function flag(c) {
   if (!G.flags || !G.flags[c.c2]) return '';
@@ -59,15 +84,35 @@ export function saveSettings() {
   store.set('settings', o);
 }
 
-export const bestKey = (mode = G.mode, region = G.region, timer = G.timer) => [mode, region, timer].join('|');
-export const getBest = (...a) => store.get('best', {})[bestKey(...a)];
-// last result of each mode + region, shown on the home globe
-export const getResult = (mode = G.mode, region = G.region) => store.get('results', {})[mode + '|' + region];
-// Saved after every answer, so a game you leave half-way still shows on the globe.
+// Which settings each mode uses (the home menu greys out the rest).
+export const usesRegion = m => m !== 'daily';
+export const usesTimer = m => CLASSIC.includes(m) || m === 'borders';
+
+// Scores are kept per "board": the mode plus whichever settings it uses.
+export function boardKey(mode = G.mode, region = G.region, timer = G.timer) {
+  if (!usesRegion(mode)) return mode;
+  if (!usesTimer(mode)) return mode + '|' + region;
+  return [mode, region, timer].join('|');
+}
+export const getBest = (...a) => store.get('best', {})[boardKey(...a)];
+export function setBest(key, rec) {
+  const all = store.get('best', {}), b = all[key];
+  const better = !b || rec.v > b.v || (rec.v === b.v && rec.t < b.t);
+  if (better) { all[key] = rec; store.set('best', all); }
+  return better;
+}
+
+// Last result of each mode + region, shown on the home globe. Saved after every answer.
+const resultKey = (mode, region) => mode + '|' + (usesRegion(mode) ? region : 'World');
+export const getResult = (mode = G.mode, region = G.region) => store.get('results', {})[resultKey(mode, region)];
 export function saveResult(done = false) {
   if (!G.found.size && !G.missed.size) return;
   const all = store.get('results', {});
-  const missed = done ? G.pool.filter(c => !G.found.has(c.id)).map(c => c.id) : [...G.missed];
-  all[G.mode + '|' + G.region] = { found: [...G.found], missed, n: G.pool.length, time: G.elapsed };
+  const missed = done && G.impl?.revealAll ? G.pool.filter(c => !G.found.has(c.id)).map(c => c.id) : [...G.missed];
+  all[resultKey(G.mode, G.region)] = { found: [...G.found], missed, n: G.impl?.globeTotal?.() ?? G.pool.length };
   store.set('results', all);
 }
+
+// finished games, newest last
+export const history = () => store.get('history', []);
+export function addHistory(rec) { const h = history(); h.push(rec); store.set('history', h.slice(-400)); }

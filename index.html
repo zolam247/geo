@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Name every country</title>
-<meta name="claude:search" content="A space-themed world geography quiz. A home menu with a glowing spinning globe lets you pick a mode (type every country, click countries on the map, name capitals, guess flags), a continent, a timer and English or French. In game, named countries glow green on a dark zoomable map; hover shows flag, name and capital. Saved best scores, streaks and an end-of-game summary. Sporcle-style countries of the world quiz.">
+<meta name="claude:search" content="A space-themed set of world geography games. A home menu with a glowing globe that shows your last results offers map quizzes (type every country, click on the map, capitals, reverse capitals, flags) and more games: a daily mystery country with distance hints, borders, higher or lower, country chain, a 60-second speed run and a road trip between neighbours. Fact cards, achievements, confetti, score history, a shared leaderboard and copyable results.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head><body>
@@ -10,21 +10,30 @@
 <main id="home" class="screen">
  <section class="hero wrap">
   <div class="hero-text">
-   <p class="kicker" data-i="kicker">Geography quiz</p>
-   <h1 data-i="t_home">Name every country</h1>
-   <p class="lede" data-i="lede">197 countries. One planet. How many can you name?</p>
-   <button id="play" class="cta" data-i="play">Play</button>
+   <p class="kicker">Geography games</p>
+   <h1>Name every country</h1>
+   <p class="lede">197 countries. One planet. Eleven ways to find out how well you know it.</p>
+   <button id="play" class="cta">Play</button>
   </div>
   <div class="globe-box"><canvas id="globe" aria-label="Globe showing your last results"></canvas><p id="globeCap"></p></div>
  </section>
  <section class="wrap setup">
-  <h2 data-i="chooseMode">Choose a mode</h2>
+  <h2>Map quizzes</h2>
   <div id="modes" class="modes"></div>
+  <h2 class="gap">More games</h2>
+  <div id="games" class="modes"></div>
   <div class="pick">
-   <div><h3 data-i="region">Region</h3><div id="regions" class="chips"></div></div>
-   <div><h3 data-i="timer">Timer</h3><div id="timers" class="chips"></div></div>
+   <div><h3>Region</h3><div id="regions" class="chips"></div><p id="regionNote" class="note"></p></div>
+   <div><h3>Timer</h3><div id="timers" class="chips"></div><p id="timerNote" class="note"></p></div>
   </div>
-  <p class="foot" data-i="foot">Type country names in English, French or 20+ other languages. Your best scores stay in this browser.</p>
+  <button id="play2" class="cta small">Play →</button>
+ </section>
+ <section class="wrap panels">
+  <div id="board" class="panel"></div>
+  <div id="history" class="panel"></div>
+ </section>
+ <section class="wrap"><div id="achievements" class="panel"></div>
+  <p class="foot">Type country names in English, French or 20+ other languages. Scores, history and achievements stay in this browser; the leaderboard is shared on claude.ai.</p>
  </section>
 </main>
 
@@ -32,28 +41,28 @@
  <header class="bar">
   <div class="wrap">
    <div class="top">
-    <button id="homeBtn" class="ghost">← <span data-i="home">Home</span></button>
+    <button id="homeBtn" class="ghost">← <span>Home</span></button>
     <h1 id="title"></h1>
     <div class="stats">
      <span id="score"></span><span id="clock"><b>0:00</b></span>
-     <span><b id="rate">0</b> <small data-i="perMin">/min</small></span>
-     <span><small data-i="streak">Streak</small> <b id="streak">0</b></span>
+     <span id="rateBox"><b id="rate">0</b> <small>/min</small></span>
+     <span id="streakBox"><small>Streak</small> <b id="streak">0</b></span>
      <span id="best"></span>
     </div>
    </div>
    <div id="prompt"><img id="pflag" alt=""><span id="ptext"></span></div>
    <div class="row">
     <input id="q" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Answer">
-    <button id="go" class="primary" data-i="start">Start</button>
-    <button id="skip" data-i="skip">Skip</button>
-    <button id="give" data-i="give">Give up</button>
-    <button id="reset" data-i="reset">Reset</button>
+    <button id="go" class="primary">Start</button>
+    <button id="skip">Skip</button>
+    <button id="give">Give up</button>
+    <button id="reset">Reset</button>
    </div>
    <div class="row toggles">
-    <label><input type="checkbox" id="showMap" checked> <span data-i="map">Map</span></label>
-    <label><input type="checkbox" id="showList" checked> <span data-i="list">List</span></label>
-    <label><input type="checkbox" id="labels" checked> <span data-i="labels">Labels</span></label>
-    <label><input type="checkbox" id="hints"> <span data-i="hints">Hover hints</span></label>
+    <label><input type="checkbox" id="showMap" checked> <span>Map</span></label>
+    <label><input type="checkbox" id="showList" checked> <span>List</span></label>
+    <label><input type="checkbox" id="labels" checked> <span>Labels</span></label>
+    <label><input type="checkbox" id="hints"> <span>Hover hints</span></label>
     <span id="msg" role="status"></span>
    </div>
   </div>

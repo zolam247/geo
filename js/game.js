@@ -1,200 +1,186 @@
-// Game rules: modes, answers, timer, stats, list and end-of-game summary.
-import { G, $, CONTS, esc, norm, fmt, shuffle, inPool, name, flag, store, saveSettings, bestKey, getBest, saveResult } from './state.js';
-import { t, applyStatic } from './i18n.js';
+// Game controller: runs whichever game module is selected, owns the clock,
+// the shared header, scoring helpers and the end-of-game summary.
+import { G, $, esc, norm, fmt, saveSettings, boardKey, getBest, setBest, saveResult, addHistory, usesRegion } from './state.js';
 import * as map from './map.js';
+import { confetti } from './fx.js';
+import { checkAchievements } from './achievements.js';
+import { submitScore } from './leaderboard.js';
+import classic from './games/classic.js';
+import daily from './games/daily.js';
+import borders from './games/borders.js';
+import hl from './games/higherlower.js';
+import chain from './games/chain.js';
+import speed from './games/speed.js';
+import road from './games/road.js';
+import { ctxRef } from './games/ctx.js';
+
+export const GAMES = { ...classic, daily, borders, hl, chain, speed, road };
 
 const list = $('#list');
-const say = m => { $('#msg').textContent = m; };
-const now = () => G.state === 'run' ? G.elapsed + (performance.now() - G.t0) / 1000 : G.elapsed;
-const limit = () => G.timer * 60;
 let goHome = () => {};
+export const RANKS = [[1, 'World Master'], [.9, 'Cartographer'], [.75, 'Navigator'], [.5, 'Explorer'], [.25, 'Backpacker'], [0, 'Tourist']];
+export const rankFor = frac => RANKS.find(([min]) => frac >= min)[1];
 
-/* ---------- list ---------- */
-function buildList() {
-  const conts = CONTS.filter(ct => G.pool.some(c => c.ct === ct));
-  list.innerHTML = conts.map(ct => {
-    const cs = G.pool.filter(c => c.ct === ct).sort((a, b) => name(a).localeCompare(name(b), G.lang));
-    return `<h2>${esc(t(ct))}<small id="cnt-${ct.replace(' ', '')}"></small></h2><div class="grid">${cs.map(c => `<div class="cell" id="cell-${c.id}"></div>`).join('')}</div>`;
-  }).join('');
-  G.pool.forEach(drawCell); counts();
-}
-export function drawCell(c) {
-  const el = document.getElementById('cell-' + c.id); if (!el) return;
-  const ok = G.found.has(c.id), bad = G.missed.has(c.id) || (G.revealed && !ok);
-  if (!ok && !bad) { el.className = 'cell'; el.innerHTML = ''; return; }
-  el.className = 'cell ' + (ok ? 'ok' : 'miss');
-  const f = flag(c);
-  el.innerHTML = (f ? `<img alt="" src="${f}">` : '') + `<span>${esc(name(c))}${G.mode === 'cap' ? `<small>${esc(c.cap)}</small>` : ''}</span>`;
-}
-function counts() {
-  for (const ct of CONTS) {
-    const e = document.getElementById('cnt-' + ct.replace(' ', '')); if (!e) continue;
-    const a = G.pool.filter(c => c.ct === ct), n = a.filter(c => G.found.has(c.id)).length;
-    e.textContent = n + ' / ' + a.length; e.classList.toggle('done', n === a.length);
+/* ---------- helpers handed to every game ---------- */
+const now = () => G.state === 'run' ? G.elapsed + (performance.now() - G.t0) / 1000 : G.elapsed;
+const say = m => { $('#msg').textContent = m; };
+function shake() { const q = $('#q'); q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); }
+function good() { const q = $('#q'); q.classList.add('hit'); setTimeout(() => q.classList.remove('hit'), 400); }
+function prompt(html, cls = '') { const p = $('#prompt'); p.className = cls + (html ? ' on' : ''); p.innerHTML = html || ''; }
+function hit(c, { streak = true } = {}) {
+  G.found.add(c.id);
+  if (streak) {
+    const s = now();
+    G.streak = (G.mode === 'type' && G.lastHit && s - G.lastHit > 20) ? 1 : G.streak + 1;
+    G.lastHit = s; G.bestStreak = Math.max(G.bestStreak, G.streak);
   }
+  G.impl.drawCell?.(c); map.paint(); map.pop(c.id);
+  document.getElementById('cell-' + c.id)?.classList.add('pop');
+  good(); stats(); saveResult();
 }
+function miss(c) { G.missed.add(c.id); G.streak = 0; G.impl.drawCell?.(c); map.paint(); stats(); saveResult(); }
+export const ctx = { now, say, shake, good, prompt, hit, miss, list, stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
+ctxRef.ctx = ctx;
 
 /* ---------- header ---------- */
 function showBest() {
-  const b = getBest();
-  $('#best').innerHTML = b ? `<small>${esc(t('best'))}</small> <b>${b.f}</b> / ${b.n} · ${fmt(b.time)}` : '';
+  const b = getBest(), f = G.impl.bestText;
+  $('#best').innerHTML = b ? `<small>Best</small> <b>${esc(f ? f(b) : b.v + (b.n ? ' / ' + b.n : ''))}</b>${b.t && G.impl.timed !== false ? ' · ' + fmt(b.t) : ''}` : '';
 }
 function stats() {
-  const s = now();
-  $('#score').innerHTML = `<b>${G.found.size}</b> / ${G.pool.length}`;
+  const s = now(), impl = G.impl;
+  $('#score').innerHTML = impl.score ? impl.score() : `<b>${G.found.size}</b> / ${G.pool.length}`;
+  $('#rateBox').hidden = !impl.rate; $('#streakBox').hidden = impl.streak === false;
   $('#rate').textContent = s > 5 ? (G.found.size / (s / 60)).toFixed(1) : '0';
   $('#streak').textContent = G.streak;
-  const b = $('#clock b');
-  if (G.timer) {
-    const left = limit() - s; b.textContent = fmt(Math.ceil(left)); b.classList.toggle('low', left <= 60);
+  const b = $('#clock b'), limit = impl.limit ? impl.limit() : 0;
+  if (impl.clock) { const c = impl.clock(s); b.textContent = c.text; b.classList.toggle('low', !!c.low); }
+  else if (limit) {
+    const left = limit - s; b.textContent = fmt(Math.ceil(left)); b.classList.toggle('low', left <= Math.min(60, limit / 4));
     if (left <= 0 && G.state === 'run') finish('timeup');
   } else { b.textContent = fmt(s); b.classList.remove('low'); }
+  if (G.state === 'run') impl.tick?.(s);
 }
 function setButtons() {
-  const queued = G.mode !== 'type', st = G.state;
-  $('#go').textContent = t(st === 'run' ? 'pause' : st === 'paused' ? 'resume' : 'start');
+  const impl = G.impl, st = G.state;
+  $('#go').textContent = st === 'run' ? 'Pause' : st === 'paused' ? 'Resume' : 'Start';
+  $('#go').hidden = impl.pausable === false && st !== 'idle';
   $('#go').disabled = st === 'done';
-  $('#skip').hidden = !queued; $('#skip').disabled = st !== 'run';
+  $('#skip').hidden = !(impl.skipBtn ?? !!impl.skip); $('#skip').disabled = st !== 'run';
+  $('#skip').textContent = impl.skipLabel || 'Skip';
   $('#give').disabled = st === 'done';
-  $('#q').hidden = G.mode === 'click';
-  $('#q').disabled = st === 'done' || st === 'paused' || (queued && st !== 'run');
-}
-function showPrompt() {
-  const p = $('#prompt'), img = $('#pflag');
-  if (G.mode === 'type' || !G.cur) { p.classList.remove('on'); return; }
-  p.classList.add('on');
-  if (G.mode === 'flag') { const f = flag(G.cur); img.hidden = !f; img.src = f; $('#ptext').textContent = t('q_flag'); }
-  else { img.hidden = true; $('#ptext').textContent = t(G.mode === 'cap' ? 'q_cap' : 'q_click') + ' ' + name(G.cur) + (G.mode === 'cap' ? ' ?' : ''); }
-}
-export function applyGameLang() {
-  applyStatic();
-  $('#title').textContent = t('t_' + G.mode);
-  $('#q').placeholder = t('ph_' + G.mode);
-  buildList(); setButtons(); showPrompt(); showBest(); map.drawLabels(); stats();
-}
-
-/* ---------- scoring ---------- */
-function hit(c) {
-  G.found.add(c.id);
-  const s = now();
-  G.streak = (G.mode === 'type' && G.lastHit && s - G.lastHit > 20) ? 1 : G.streak + 1;
-  G.lastHit = s; G.bestStreak = Math.max(G.bestStreak, G.streak);
-  drawCell(c); counts(); map.paint(); map.pop(c.id);
-  document.getElementById('cell-' + c.id)?.classList.add('pop');
-  const q = $('#q'); q.classList.add('hit'); setTimeout(() => q.classList.remove('hit'), 400);
-  stats(); saveResult();
-}
-function miss(c) { G.missed.add(c.id); G.streak = 0; drawCell(c); map.paint(); stats(); saveResult(); }
-function shake() { const q = $('#q'); q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); }
-function wrong(key, ...a) {
-  G.tries++; G.streak = 0; stats(); shake();
-  const left = 3 - G.tries;
-  if (left <= 0) { say(t('answer', G.mode === 'cap' ? G.cur.cap : name(G.cur))); miss(G.cur); next(); }
-  else say(t(key, ...a, left));
+  $('#q').hidden = !impl.input;
+  $('#q').disabled = st === 'done' || st === 'paused' || (!impl.autoStart && st !== 'run');
 }
 
 /* ---------- flow ---------- */
 export function newGame() {
   clearInterval(G.tick);
-  G.pool = G.region === 'World' ? G.C : G.C.filter(c => c.ct === G.region);
-  Object.assign(G, { found: new Set(), missed: new Set(), revealed: false, cur: null, tries: 0, queue: [], state: 'idle', elapsed: 0, streak: 0, bestStreak: 0, lastHit: 0 });
-  $('#q').value = ''; $('#sum').classList.remove('on');
-  applyGameLang();
-  map.project(); map.paint(); map.fit();
-  say(t(G.mode === 'type' ? 'go_type' : 'go_q'));
+  const impl = G.impl = GAMES[G.mode];
+  G.pool = !usesRegion(G.mode) || G.region === 'World' ? G.C : G.C.filter(c => c.ct === G.region);
+  Object.assign(G, { found: new Set(), missed: new Set(), revealed: false, state: 'idle', elapsed: 0, streak: 0, bestStreak: 0, lastHit: 0 });
+  $('#q').value = ''; $('#q').placeholder = impl.placeholder || '';
+  $('#sum').classList.remove('on'); prompt('');
+  $('#title').textContent = impl.title;
+  $('#mapwrap').hidden = impl.map === false || !$('#showMap').checked;
+  list.innerHTML = '';
+  say('');
+  impl.setup(ctx);
+  map.project(); map.paint(); impl.focus ? impl.focus() : map.fit();
+  setButtons(); stats(); showBest();
+  if (G.state === 'idle' && !$('#msg').textContent) say(impl.intro || (impl.autoStart ? 'Start typing — the clock starts with your first letter.' : 'Press Start when you’re ready.'));
   saveSettings();
 }
-function start() {
-  if (G.state === 'done') return;
-  if (G.state === 'idle' && G.mode !== 'type') { say(''); G.queue = shuffle(G.pool); next(); }
+export function start() {
+  if (G.state === 'done' || G.state === 'run') return;
+  const first = G.state === 'idle';
   G.state = 'run'; G.t0 = performance.now();
-  clearInterval(G.tick); G.tick = setInterval(stats, 250);
-  setButtons(); if (G.mode !== 'click') $('#q').focus();
+  clearInterval(G.tick); G.tick = setInterval(stats, 200);
+  if (first) { say(''); G.impl.start?.(ctx); }
+  if (G.state !== 'run') return; // the game may end straight away
+  setButtons(); stats();
+  if (G.impl.input) $('#q').focus();
 }
 function pause() {
   G.elapsed += (performance.now() - G.t0) / 1000; G.state = 'paused';
-  clearInterval(G.tick); stats(); setButtons(); say(t('paused'));
+  clearInterval(G.tick); stats(); setButtons(); say('Paused.');
 }
-function next() {
-  G.cur = G.queue.shift() || null; G.tries = 0; $('#q').value = '';
-  showPrompt(); map.paint();
-  if (!G.cur && G.state === 'run') finish('done');
-}
-function finish(why) {
-  if (G.state === 'done') return;
+export function finish(why) {
+  if (G.state === 'done' || G.state === 'idle' && why !== 'gaveup') return;
   if (G.state === 'run') G.elapsed += (performance.now() - G.t0) / 1000;
-  G.state = 'done'; clearInterval(G.tick); G.revealed = true;
-  if (G.cur && !G.found.has(G.cur.id)) G.missed.add(G.cur.id);
-  G.cur = null; showPrompt();
-  G.pool.forEach(drawCell); map.paint(); stats(); setButtons();
-  const all = store.get('best', {}), k = bestKey(), b = all[k];
-  const isBest = G.found.size > 0 && (!b || G.found.size > b.f || (G.found.size === b.f && G.elapsed < b.time));
-  if (isBest) { all[k] = { f: G.found.size, n: G.pool.length, time: G.elapsed }; store.set('best', all); }
+  G.state = 'done'; clearInterval(G.tick);
+  const impl = G.impl;
+  impl.end?.(why);
+  if (impl.revealAll) G.revealed = true;
+  impl.redraw?.(); map.paint(); stats(); setButtons();
+  const res = impl.result(why);
+  res.elapsed = G.elapsed;
+  const key = boardKey(), rec = { v: res.v, n: res.n, t: Math.round(G.elapsed) };
+  const isBest = res.v > 0 && setBest(key, rec);
   saveResult(true);
-  showBest(); say(t(why)); summary(why, isBest);
+  addHistory({ d: Date.now(), k: key, m: G.mode, r: G.region, ...rec });
+  if (res.v > 0) submitScore(key, rec);
+  showBest();
+  say(res.title);
+  const unlocked = checkAchievements(G.mode, G.region, res);
+  if (isBest || res.frac >= .5 || res.win) confetti(isBest ? 200 : 120);
+  summary(res, isBest, unlocked);
 }
-function summary(why, isBest) {
-  const missed = G.pool.filter(c => !G.found.has(c.id)).sort((a, b) => name(a).localeCompare(name(b), G.lang));
-  const rate = G.elapsed > 0 ? (G.found.size / (G.elapsed / 60)).toFixed(1) : '0';
-  const bars = CONTS.filter(ct => G.pool.some(c => c.ct === ct)).map(ct => {
-    const a = G.pool.filter(c => c.ct === ct), n = a.filter(c => G.found.has(c.id)).length;
-    return `<div class="barr"><span>${esc(t(ct))}</span><i><s style="width:${100 * n / a.length}%"></s></i><em>${n}/${a.length}</em></div>`;
-  }).join('');
-  $('#sumbox').innerHTML = `<h2>${esc(t(why))}</h2>${isBest ? `<span class="nb">${esc(t('newbest'))}</span>` : ''}
-    <div class="big"><div><b>${G.found.size}/${G.pool.length}</b><span>${esc(t('score'))}</span></div><div><b>${fmt(G.elapsed)}</b><span>${esc(t('time'))}</span></div>
-    <div><b>${rate}</b><span>${esc(t('rate'))}</span></div><div><b>${G.bestStreak}</b><span>${esc(t('longest'))}</span></div></div>
-    <div class="bars">${bars}</div>
-    <h3>${esc(t('missed'))} (${missed.length})</h3>
-    <p class="ms">${missed.length ? missed.map(c => esc(name(c))).join(' · ') : esc(t('nomiss'))}</p>
-    ${missed.length ? `<p class="note">${esc(t('hover'))}</p>` : ''}
-    <div class="row"><button id="sHome">${esc(t('home'))}</button><button id="sClose">${esc(t('close'))}</button><button id="sAgain" class="primary">${esc(t('again'))}</button></div>`;
+
+/* ---------- summary ---------- */
+function summary(res, isBest, unlocked) {
+  const rank = res.rank ?? rankFor(res.frac ?? 0);
+  const shareText = res.share || `🌍 ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
+  $('#sumbox').innerHTML = `<p class="rank">${esc(rank)}</p><h2>${esc(res.title)}</h2>${isBest ? '<span class="nb">New best!</span>' : ''}
+    <div class="big">${(res.stats || []).map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
+    ${res.html || ''}
+    ${unlocked.length ? `<h3>Achievements unlocked</h3><div class="badges small">${unlocked.map(a => `<div class="badge on"><i>${a.icon}</i><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`).join('')}</div>` : ''}
+    ${res.listTitle ? `<h3>${esc(res.listTitle)}</h3><p class="ms">${res.list.length ? res.list.map(esc).join(' · ') : 'Nothing missed — perfect!'}</p>` : ''}
+    <h3>Share</h3><pre class="share" id="shareText">${esc(shareText)}</pre>
+    <div class="row"><button id="sHome">Home</button><button id="sCopy">Copy result</button><button id="sClose">Close</button><button id="sAgain" class="primary">${esc(res.againLabel || 'Play again')}</button></div>`;
   $('#sum').classList.add('on');
   $('#sAgain').onclick = newGame; $('#sClose').onclick = closeSum; $('#sHome').onclick = () => { closeSum(); goHome(); };
+  $('#sCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(shareText); $('#sCopy').textContent = 'Copied!'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('#shareText')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#sCopy').textContent = 'Selected — press Ctrl+C'; }
+  };
   $('#sAgain').focus();
 }
 const closeSum = () => $('#sum').classList.remove('on');
 
-/* ---------- answers ---------- */
-function clickAnswer(c) {
-  if (G.state !== 'run' || !G.cur) return;
-  if (c.id === G.cur.id) { say('✓ ' + name(c)); hit(c); next(); return; }
-  map.flash(c.id); wrong('thatwas', name(c));
-}
+/* ---------- input ---------- */
 function onInput(e) {
-  if (G.state === 'done') return;
-  const v = norm(e.target.value);
-  if (G.mode === 'type') {
-    if (G.state !== 'run') start();
-    const c = G.lookup[v]; if (!c || !inPool(c.id)) return;
-    if (G.found.has(c.id)) { say(t('already', name(c))); return; }
-    e.target.value = ''; say('✓ ' + name(c) + ' — ' + t('capital') + ' ' + (c.cap || '—')); hit(c);
-    if (G.found.size === G.pool.length) finish('done');
-    return;
-  }
-  if (G.state !== 'run' || !G.cur) return;
-  const ok = G.mode === 'cap' ? G.cur.ca.some(x => norm(x) === v) : G.lookup[v] === G.cur;
-  if (ok) { say('✓ ' + (G.mode === 'cap' ? G.cur.cap + ' — ' + name(G.cur) : name(G.cur))); hit(G.cur); next(); }
+  const impl = G.impl; if (!impl.input || G.state === 'done') return;
+  if (G.state === 'idle' && impl.autoStart) start();
+  if (G.state !== 'run') return;
+  impl.input(norm(e.target.value), e.target.value, e.target);
 }
-function onEnter(e) {
-  if (e.key !== 'Enter' || G.state === 'done' || !$('#q').value.trim()) return;
-  if (G.mode === 'type') { say(t('nomatch')); shake(); return; }
-  if (G.state === 'run' && G.cur) { $('#q').value = ''; wrong('tryagain'); }
+function onKey(e) {
+  if (e.key !== 'Enter' || G.state !== 'run' || !$('#q').value.trim()) return;
+  G.impl.enter?.($('#q').value);
 }
 
-export function isPlaying() { return G.state === 'run'; }
-export function pauseIfRunning() { if (G.state === 'run') pause(); }
+export const pauseIfRunning = () => { if (G.state === 'run' && G.impl.pausable !== false) pause(); };
+// map clicks: a game that uses them gets the country; otherwise the map shows its tooltip
+export function onPick(c) { if (G.impl?.pick) { if (G.state === 'run') G.impl.pick(c); return true; } return false; }
 
 export function initGame(home) {
   goHome = home;
   $('#q').addEventListener('input', onInput);
-  $('#q').addEventListener('keydown', onEnter);
+  $('#q').addEventListener('keydown', onKey);
   $('#go').onclick = () => G.state === 'run' ? pause() : start();
-  $('#skip').onclick = () => { if (G.state !== 'run' || !G.cur) return; say(t('answer', G.mode === 'cap' ? G.cur.cap : name(G.cur))); miss(G.cur); next(); $('#q').focus(); };
+  $('#skip').onclick = () => { if (G.state === 'run' && G.impl.skip) { G.impl.skip(); if (G.impl.input) $('#q').focus(); } };
   $('#give').onclick = () => finish('gaveup');
   $('#reset').onclick = newGame;
   $('#sum').onclick = e => { if (e.target.id === 'sum') closeSum(); };
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeSum(); });
-  const toggles = { showMap: () => $('#mapwrap').hidden = !$('#showMap').checked, showList: () => list.hidden = !$('#showList').checked, labels: () => map.drawLabels(), hints: () => map.hideTip() };
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeSum();
+    else if (G.state === 'run' && !$('#game').hidden && !$('#sum').classList.contains('on') && e.target.tagName !== 'INPUT') G.impl.key?.(e);
+  });
+  const toggles = {
+    showMap: () => { $('#mapwrap').hidden = !$('#showMap').checked || G.impl?.map === false; },
+    showList: () => { list.hidden = !$('#showList').checked; },
+    labels: () => map.drawLabels(), hints: () => map.hideTip(),
+  };
   for (const [id, fn] of Object.entries(toggles)) { $('#' + id).onchange = () => { fn(); saveSettings(); }; fn(); }
-  return clickAnswer;
 }

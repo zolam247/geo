@@ -4,22 +4,24 @@ A browser geography quiz covering 197 countries (UN members plus Vatican City, P
 
 A home menu with a spinning globe lets you pick the mode, region, timer and language; the game itself uses a dark, space-style map.
 
-## Modes
-- **Type countries** – name them all; each one turns green on the map.
-- **Click on map** – you're given a name, click the country (3 tries).
-- **Capitals** – the country is highlighted, type its capital.
-- **Flags** – a flag is shown, type the country.
+## Games
+**Map quizzes** (any region, any timer): type every country · click on the map · capitals · reverse capitals · flags.
 
-Any mode can be played on the whole world or one continent; the map zooms to it.
+**More games**
+- **Daily mystery** – one hidden country a day (same for everyone); six guesses, each showing distance, direction and closeness.
+- **Borders** – name every land neighbour of the highlighted country, 10 rounds.
+- **Higher or lower** – which has more people (World Bank 2018) or more land? One mistake ends the run.
+- **Country chain** – each country must start with the last letter of the previous one; 20 seconds per link.
+- **Speed run** – 60 seconds of mixed flag and capital questions.
+- **Road trip** – connect two countries by naming the neighbours in between, within a guess limit.
 
 ## Features
-- Zoomable map, tiny states as dots, optional name labels and a night map style.
-- Hover a named country for its flag, name and capital (optional hints for unnamed ones in Type mode).
-- Countdown timer (5–30 min) or stopwatch; pause, skip, give up, reset.
-- Live score, countries per minute and streak; best scores saved per mode/region/timer in the browser.
-- End-of-game summary with per-continent bars and the list of missed countries.
-- English or French interface; country names are accepted in 20+ languages.
-- Map/list toggles and a phone-friendly layout.
+- Fact cards on hover: flag, capital, population, area, languages, currency.
+- Real flag proportions; territories (Greenland, Western Sahara, Puerto Rico…) light up with their country.
+- Rank titles, confetti, 21 achievements, copyable share text for every result.
+- History chart, best scores and the home globe's last result per game, all saved in the browser.
+- Shared leaderboard when the game runs as a claude.ai artifact (uses its database); hidden elsewhere.
+- Answers accepted in English, French and 20+ other languages.
 
 ## Run
 The page fetches its data files, so serve the folder:
@@ -35,7 +37,7 @@ then open http://localhost:8000. Deploys as a static site (no build step).
 - Countries, capitals, translations: [world-countries](https://github.com/mledoze/countries)
 - Flags: [svg-country-flags](https://github.com/hjnilsson/country-flags) in their real proportions (flag-icons as fallback)
 
-Regenerate with `npm i world-atlas@2 world-countries svg-country-flags flag-icons` then `node tools/build.js` (writes to `data/`).
+Regenerate with `npm i world-atlas@2 world-countries svg-country-flags flag-icons country-json` then `node tools/build.js` (writes to `data/`).
 
 ## Project layout
 ```
@@ -43,11 +45,14 @@ index.html          markup for the home menu and the game screen
 css/style.css       all styles (dark space theme)
 js/main.js          boot: loads data, switches between home and game
 js/state.js         shared state, helpers, saved settings and best scores
-js/i18n.js          English / French interface text
 js/home.js          home menu (mode cards, region/timer/language chips)
 js/globe.js         spinning home-screen globe and starfield
 js/map.js           game map: drawing, colours, labels, zoom, tooltip
-js/game.js          rules for every mode, timer, stats, list, summary
+js/game.js          game controller: clock, header, scoring, summary
+js/games/*.js       one file per game (classic.js holds the five map quizzes)
+js/achievements.js  achievement list and checks
+js/leaderboard.js   shared leaderboard (claude.ai database)
+js/fx.js            confetti and toasts
 data/               countries.json, world.json (map), globe.json, flags.json
 tools/build.js      regenerates the data files
 ```

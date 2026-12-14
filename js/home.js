@@ -1,41 +1,99 @@
-// Home menu: mode cards, region / timer / language chips.
-import { G, $, CONTS, MODES, TIMERS, esc, fmt, getBest, getResult, saveSettings } from './state.js';
+// Home menu: game cards, region / timer chips, leaderboard, history and achievements.
+import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer } from './state.js';
 import { showResult } from './globe.js';
-import { t, applyStatic } from './i18n.js';
+import { renderAchievements } from './achievements.js';
+import { renderBoard } from './leaderboard.js';
+import { dailyStreak } from './games/daily.js';
+import { store, today } from './state.js';
 
-const ICONS = {
+const I = {
   type: '<rect x="3" y="7" width="34" height="22" rx="4"/><path d="M9 13h2M15 13h2M21 13h2M27 13h2M9 19h2M15 19h2M21 19h2M27 19h2M12 24h16"/>',
   click: '<path d="M12 6l16 9-7 2 5 9-4 2-5-9-5 5z"/><circle cx="31" cy="30" r="4"/>',
   cap: '<path d="M20 4l3.5 8 8.5.8-6.4 5.6 1.9 8.4L20 22.4l-7.5 4.4 1.9-8.4L8 12.8l8.5-.8z"/><path d="M20 30v6M14 36h12"/>',
+  rcap: '<path d="M6 20h22M22 13l7 7-7 7"/><circle cx="33" cy="20" r="3"/><path d="M6 10l2 4 4 .4-3 2.6 1 4-4-2.2-4 2.2 1-4-3-2.6 4-.4z" transform="translate(2 -4) scale(.8)"/>',
   flag: '<path d="M8 36V5"/><path d="M8 6c6-3 10 3 16 0s9-1 9-1v16s-3-2-9 1-10-3-16 0"/>',
+  daily: '<rect x="5" y="8" width="30" height="27" rx="4"/><path d="M5 15h30M13 4v7M27 4v7"/><path d="M17 22a3 3 0 1 1 4 3c-1 .6-1 1.2-1 2M20 31v.5"/>',
+  borders: '<path d="M4 10l10-4 6 6v14l-8 6-8-4z"/><path d="M20 12l10-4 6 8-2 12-8 4-6-6z"/>',
+  hl: '<path d="M12 32V8M5 15l7-7 7 7"/><path d="M28 8v24M21 25l7 7 7-7"/>',
+  chain: '<rect x="3" y="14" width="18" height="12" rx="6"/><rect x="19" y="14" width="18" height="12" rx="6"/>',
+  speed: '<circle cx="20" cy="22" r="14"/><path d="M20 22l6-6M16 4h8M20 4v4"/>',
+  road: '<circle cx="8" cy="31" r="3"/><circle cx="32" cy="9" r="3"/><path d="M10 29c6-6 2-10 8-14s8-2 12-4" stroke-dasharray="3 3"/>',
+};
+export const INFO = {
+  type: ['Type countries', 'Type every country you can think of and watch the map light up.'],
+  click: ['Click on map', 'You get a name — find it on the map. Three tries each.'],
+  cap: ['Capitals', 'A country lights up. Type its capital city.'],
+  rcap: ['Reverse capitals', 'You see a capital. Type the country it belongs to.'],
+  flag: ['Flags', 'A flag appears. Type the country it belongs to.'],
+  daily: ['Daily mystery', 'One hidden country a day. Six guesses, with distance and direction hints.'],
+  borders: ['Borders', 'Name every land neighbour of the highlighted country. 10 rounds.'],
+  hl: ['Higher or lower', 'Which has more people, or more land? Keep the streak alive.'],
+  chain: ['Country chain', 'Each country starts with the last letter of the one before.'],
+  speed: ['Speed run', '60 seconds of mixed flags and capitals.'],
+  road: ['Road trip', 'Connect two countries through the neighbours in between.'],
+};
+const scoreText = (m, b) => {
+  if (m === 'daily') return b.v ? `${7 - b.v}/6` : 'X/6';
+  if (m === 'hl') return `${b.v} in a row`;
+  if (m === 'chain') return `${b.v} linked`;
+  if (m === 'speed') return `${b.v} correct`;
+  if (m === 'road') return `${b.v} pts`;
+  return `${b.v}/${b.n}`;
 };
 
+function card(m) {
+  const b = getBest(m), [title, desc] = INFO[m];
+  let extra = b ? `Best: <em>${esc(scoreText(m, b))}</em>${b.t && m !== 'hl' && m !== 'daily' ? ' · ' + fmt(b.t) : ''}` : 'No record yet';
+  if (m === 'daily') { const done = store.get('daily:' + today(), null); extra = (done && (done.won || done.guesses.length >= 6) ? 'Played today ✓' : 'New puzzle today') + ` · 🔥 ${dailyStreak()}`; }
+  return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
+    <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small></button>`;
+}
+
+function renderHistory() {
+  const key = boardKey(), h = history().filter(r => r.k === key), last = h.slice(-20);
+  const el = $('#history');
+  if (!h.length) { el.innerHTML = `<h2>Your history <small>${esc(INFO[G.mode][0])}</small></h2><p class="note">Finish a game here and your scores will show up as a chart.</p>`; return; }
+  const max = Math.max(...last.map(r => r.n || r.v), 1), best = Math.max(...h.map(r => r.v)), avg = h.reduce((s, r) => s + r.v, 0) / h.length;
+  el.innerHTML = `<h2>Your history <small>${esc(INFO[G.mode][0])}</small></h2>
+    <div class="hstats"><div><b>${h.length}</b><span>Games</span></div><div><b>${esc(scoreText(G.mode, { v: best, n: last[last.length - 1].n }))}</b><span>Best</span></div><div><b>${G.mode === 'daily' ? '—' : avg.toFixed(1)}</b><span>Average</span></div></div>
+    <div class="hbars" role="img" aria-label="Scores of your last ${last.length} games">${last.map(r => {
+      const d = new Date(r.d);
+      return `<div title="${esc(d.toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ': ' + scoreText(G.mode, r))}"><i style="height:${Math.max(3, 100 * r.v / max)}%"></i></div>`;
+    }).join('')}</div><p class="note">Last ${last.length} games, oldest on the left.</p>`;
+}
+
 export function renderHome() {
-  applyStatic();
-  $('#modes').innerHTML = MODES.map(m => {
-    const b = getBest(m);
-    return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}">
-      <svg viewBox="0 0 40 40" aria-hidden="true">${ICONS[m]}</svg>
-      <b>${esc(t('m_' + m))}</b><span>${esc(t('d_' + m))}</span>
-      <small>${b ? `${esc(t('best'))}: <em>${b.f}/${b.n}</em> · ${fmt(b.time)}` : esc(t('noBest'))}</small></button>`;
-  }).join('');
-  $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}">${esc(r === 'World' ? t('world') : t(r))}</button>`).join('');
-  $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}">${m ? m + ' min' : esc(t('stopwatch'))}</button>`).join('');
+  $('#modes').innerHTML = CLASSIC.map(card).join('');
+  $('#games').innerHTML = EXTRA.map(card).join('');
+  const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
+  $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}" ${reg ? '' : 'disabled'}>${esc(r === 'World' ? 'Whole world' : r)}</button>`).join('');
+  $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}" ${tim ? '' : 'disabled'}>${m ? m + ' min' : 'Stopwatch'}</button>`).join('');
+  $('#regionNote').textContent = reg ? '' : 'The daily mystery is the same for everyone, worldwide.';
+  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
+  $('#play2').textContent = `Play ${INFO[G.mode][0]} →`;
   const r = getResult();
-  $('#globeCap').innerHTML = r ? `${esc(t('lastGame'))}: <b>${r.found.length}</b> / ${r.n} · <i>${r.missed.length} ${esc(t('missedLow'))}</i>` : esc(t('noGame'));
-  showResult(r, G.region);
+  $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
+  showResult(r, reg ? G.region : 'World');
+  renderHistory();
+  renderAchievements($('#achievements'));
+  renderLeaderboard();
+}
+export function renderLeaderboard() {
+  const label = INFO[G.mode][0] + (usesRegion(G.mode) ? ' · ' + (G.region === 'World' ? 'World' : G.region) : '') + (usesTimer(G.mode) ? ' · ' + (G.timer ? G.timer + ' min' : 'stopwatch') : '');
+  renderBoard($('#board'), boardKey(), label, b => scoreText(G.mode, b));
 }
 
 export function initHome(onPlay) {
   $('#home').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.mode) G.mode = b.dataset.mode;
-    else if (b.dataset.region) G.region = b.dataset.region;
-    else if (b.dataset.timer) G.timer = +b.dataset.timer;
-    else if (b.id === 'play') { onPlay(); return; }
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.id === 'play' || b.id === 'play2') { onPlay(); return; }
+    let sel;
+    if (b.dataset.mode) { G.mode = b.dataset.mode; sel = `[data-mode="${G.mode}"]`; }
+    else if (b.dataset.region) { G.region = b.dataset.region; sel = `[data-region="${G.region}"]`; }
+    else if (b.dataset.timer) { G.timer = +b.dataset.timer; sel = `[data-timer="${G.timer}"]`; }
     else return;
     saveSettings(); renderHome();
-    const again = $(`#home [data-${Object.keys(b.dataset)[0]}="${Object.values(b.dataset)[0]}"]`); again && again.focus();
+    $('#home ' + sel)?.focus();
   });
   $('#home').addEventListener('dblclick', e => { if (e.target.closest('.mode')) onPlay(); });
 }
