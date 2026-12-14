@@ -2,6 +2,7 @@
 import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer, LOC, name } from './state.js';
 import { showResult } from './globe.js';
 import { ONCE_A_DAY, playedToday } from './state.js';
+import { pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
 import { progressOf } from './progress.js';
 import { renderAchievements } from './achievements.js';
 import { dailyStreak } from './state.js';
@@ -65,7 +66,7 @@ function card(m) {
   if (m === 'explore') extra = 'Just for learning';
   if (ONCE_A_DAY.has(m)) extra = (playedToday(m) ? 'Played today ✓ · ' : 'Once a day · ') + extra;
   return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
-    <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small></button>`;
+    <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small>${ONCE_A_DAY.has(m) && playedToday(m) && pitchPremium() ? '<small class="ptag">⭐ Replay with Premium</small>' : ''}</button>`;
 }
 
 function renderHistory() {
@@ -198,6 +199,13 @@ function renderGames() {
   const q = ($('#gsearch').value || '').trim().toLowerCase();
   const shown = all.filter(m => (!inCat || inCat.includes(m)) && (!q || (INFO[m][0] + ' ' + INFO[m][1]).toLowerCase().includes(q)));
   $('#games').innerHTML = shown.map(card).join('');
+  const done = [...ONCE_A_DAY].filter(playedToday).length, total = ONCE_A_DAY.size;
+  $('#dailyPitch').innerHTML = cat === 'daily' && pitchPremium()
+    ? premiumBanner(done >= total ? `You’ve played all ${total} daily games today. Keep going — replay any of them as often as you like for ${PREMIUM_PRICE}.`
+      : `${done} / ${total} daily games played today. Each one is once a day — Premium lets you replay them all, unlimited, for ${PREMIUM_PRICE}.`, done ? 'Unlock unlimited' : 'Go Premium')
+    : '';
+  const hp = $('#heroPremium');
+  if (hp) hp.innerHTML = pitchPremium() ? `<button class="linkbtn gold" data-premium>⭐ Unlimited daily games with Premium — ${PREMIUM_PRICE}</button>` : '';
   $('#noGames').hidden = shown.length > 0;
 }
 // One featured game a week, the same for everyone; it changes every Monday.

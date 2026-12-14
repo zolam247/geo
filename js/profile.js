@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, unlocked } from './achievements.js';
 import { dailyStreak } from './state.js';
 import { INFO, scoreText } from './home.js';
 import * as online from './online.js';
-import { openAccount } from './account.js';
+import { openAccount, pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
 
 const el = () => $('#profileBody');
 const hours = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.round(s / 60)} min`;
@@ -25,11 +25,12 @@ function view({ nameText, home, joined, xp, games, playtime, found, foundIds, ac
   el().innerHTML = `
   <section class="pcard panel">
     ${avatarHtml(home, nameText)}
-    <div class="pmain"><h2></h2><p class="ptitle">Level ${p.level} · ${esc(p.title)}${homeC ? ` · from ${esc(name(homeC))}` : ''}</p>
+    <div class="pmain"><h2></h2><p class="ptitle">${isMe && online.isPremium() ? '<span class="pbadge">⭐ Premium</span> ' : ''}Level ${p.level} · ${esc(p.title)}${homeC ? ` · from ${esc(name(homeC))}` : ''}</p>
       <div class="xpbar" role="img" aria-label="${p.into} of ${p.span} XP to the next level"><i style="width:${p.pct}%"></i></div>
       <p class="note">${p.xp.toLocaleString(LOC())} XP · ${p.span - p.into} XP to level ${p.level + 1}${joined ? ` · playing since ${esc(joined)}` : ''}</p></div>
     <div class="pact">${isMe ? (online.available() ? (online.me.profile ? '<button id="editProfile">Edit account</button>' : '<button id="signToSave" class="primary">Sign in to save it to an account</button>') : '') : ''}</div>
   </section>
+  ${isMe && pitchPremium() ? premiumBanner(`Get unlimited replays of every daily game and a ⭐ Premium badge on your profile — ${PREMIUM_PRICE}, cancel any time.`) : ''}
   <section class="pstats">${[[games, 'games played'], [hours(playtime), 'time played'], [`${found} / ${G.C.length}`, 'countries found'], [`${achIds.length} / ${ACHIEVEMENTS.length}`, 'achievements'], ...(streak != null ? [[streak + ' 🔥', 'daily streak']] : [])].map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</section>
   <div class="pgrid">
     <section class="panel"><h2>Best scores</h2>${bests.length ? `<ol class="board">${bests.map(b => `<li><span class="pos">${esc(INFO[modeOf(b.k)] ? '★' : '·')}</span><span>${esc(boardLabel(b.k))}</span><b>${esc(scoreText(modeOf(b.k), b))}</b><small>${b.t ? fmt(b.t) : ''}</small></li>`).join('')}</ol>` : '<p class="note">No scores yet — play a game!</p>'}</section>

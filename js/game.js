@@ -22,7 +22,7 @@ import { blip, soundOn, setSound } from './sound.js';
 import { awardXP } from './progress.js';
 import { syncUp, isPremium, recordPlay } from './online.js';
 import { ONCE_A_DAY, playedToday, markPlayed, untilTomorrow, seeded, today, history } from './state.js';
-import { openPremium } from './account.js';
+import { openPremium, pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
 import { ctxRef } from './games/ctx.js';
 
 export const GAMES = { ...classic, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess, draw };
@@ -120,8 +120,8 @@ const locked = {
     ctx.prompt(`<div class="lockbox"><div class="lockicon" aria-hidden="true">🔒</div><div><h3>You’ve played today’s ${esc(t)}</h3>
       <p class="note">It’s a once-a-day game, the same puzzle for everyone. A new one unlocks in ${untilTomorrow()}.</p>
       ${last ? `<p class="lockres">Today: <b>${esc(String(last.v))}${last.n ? ' / ' + last.n : ''}</b></p>` : ''}
-      <div class="row left"><button id="goPremium" class="primary">⭐ Play unlimited with Premium</button></div>
-      <p class="note">Premium is $5 USD a month: replay every daily game as often as you like.</p></div></div>`, 'locked');
+      <div class="row left"><button id="goPremium" class="gold">⭐ Play again now with Premium</button></div>
+      <ul class="perks"><li>Replay all ${ONCE_A_DAY.size} daily games, unlimited</li><li>Practise the same puzzle until you ace it</li><li>⭐ Premium badge on your profile</li><li>Supports Terle — ${PREMIUM_PRICE}, cancel any time</li></ul></div></div>`, 'locked');
     $('#goPremium').onclick = openPremium;
     G.state = 'done';
   },
@@ -202,6 +202,7 @@ export function finish(why) {
 
 /* ---------- summary ---------- */
 function summary(res, isBest, unlocked) {
+  const daily = ONCE_A_DAY.has(G.mode);
   const rank = res.rank ?? rankFor(res.frac ?? 0);
   const shareText = res.share || `🌍 Terle · ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
   $('#sumbox').innerHTML = `<p class="rank">${esc(rank)}</p><h2>${esc(res.title)}</h2>${isBest ? '<span class="nb">New best!</span>' : ''}
@@ -210,15 +211,16 @@ function summary(res, isBest, unlocked) {
     ${res.html || ''}
     ${unlocked.length ? `<h3>Achievements unlocked</h3><div class="badges small">${unlocked.map(a => `<div class="badge on"><i>${a.icon}</i><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`).join('')}</div>` : ''}
     ${res.listTitle ? (res.list.length > 25 ? `<details class="mlist"><summary>${esc(res.listTitle)} — show all</summary><p class="ms">${res.list.map(esc).join(' · ')}</p></details>` : `<h3>${esc(res.listTitle)}</h3><p class="ms">${res.list.length ? res.list.map(esc).join(' · ') : 'Nothing missed — perfect!'}</p>`) : ''}
+    ${daily && pitchPremium() ? premiumBanner(`That was today’s only ${G.impl.title}. Want another go right now? Premium unlocks unlimited replays of every daily game for ${PREMIUM_PRICE}.`, 'Play again now') : ''}
     <h3>Share</h3><pre class="share" id="shareText">${esc(shareText)}</pre>
-    <div class="row"><button id="sHome">Home</button><button id="sCopy">Copy result</button><button id="sClose">Close</button><button id="sAgain" class="primary">${esc(res.againLabel || 'Play again')}</button></div>`;
+    <div class="row"><button id="sHome">Home</button><button id="sCopy">Copy result</button><button id="sClose">Close</button>${daily && pitchPremium() ? '<button id="sAgainP" class="gold" data-premium>⭐ Play again with Premium</button>' : `<button id="sAgain" class="primary">${esc(res.againLabel || 'Play again')}</button>`}</div>`;
   $('#sum').classList.add('on');
-  $('#sAgain').onclick = newGame; $('#sClose').onclick = closeSum; $('#sHome').onclick = () => { closeSum(); goHome(); };
+  if ($('#sAgain')) $('#sAgain').onclick = newGame; $('#sClose').onclick = closeSum; $('#sHome').onclick = () => { closeSum(); goHome(); };
   $('#sCopy').onclick = async () => {
     try { await navigator.clipboard.writeText(shareText); $('#sCopy').textContent = 'Copied!'; }
     catch (e) { const r = document.createRange(); r.selectNodeContents($('#shareText')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#sCopy').textContent = 'Selected — press Ctrl+C'; }
   };
-  $('#sAgain').focus();
+  ($('#sAgain') || $('#sAgainP')).focus();
 }
 const closeSum = () => $('#sum').classList.remove('on');
 

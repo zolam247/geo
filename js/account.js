@@ -8,7 +8,15 @@ import { STRIPE_PAYMENT_LINK } from './config.js';
 const box = () => $('#accbox');
 let tab = 'in', busy = false;
 
+// Upsell: show Premium offers only where payment works (the Terle website) and to players who aren't Premium yet.
+export const pitchPremium = () => online.available() && !online.isPremium();
+export const PREMIUM_PRICE = '$5 USD / month';
+export function premiumBanner(text, cta = 'Go Premium') {
+  return `<div class="pbanner"><i aria-hidden="true">⭐</i><div><b>Terle Premium</b><span>${esc(text)}</span></div><button class="gold" data-premium>${esc(cta)}</button></div>`;
+}
 export function renderAccountButton() {
+  const p = $('#premiumBtn');
+  if (p) { p.hidden = !online.available(); p.textContent = online.isPremium() ? '⭐ Premium' : '⭐ Go Premium'; p.classList.toggle('on', online.isPremium()); }
   const b = $('#accountBtn'); if (!b) return;
   b.hidden = !online.available();
   b.textContent = online.me.profile ? '👤 ' + online.me.profile.username : online.me.user ? 'Choose a username' : 'Sign in';
@@ -110,6 +118,7 @@ function wire() {
 
 export function initAccount() {
   $('#accountBtn').onclick = () => openAccount();
+  document.addEventListener('click', e => { if (e.target.closest('[data-premium]')) { e.preventDefault(); openPremium(); } });
   $('#acc').onclick = e => { if (e.target.id === 'acc') close(); };
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   online.onAuth(() => { renderAccountButton(); if ($('#acc').classList.contains('on')) render(); });
@@ -126,6 +135,7 @@ export function openPremium() {
   url.searchParams.set('client_reference_id', online.me.user.id);
   if (online.me.user.email) url.searchParams.set('prefilled_email', online.me.user.email);
   window.open(url.toString(), '_blank', 'noopener') || (location.href = url.toString());
+  alertBox('Finish paying in the Stripe tab. Premium switches on by itself within a few seconds of payment — reload Terle if it doesn’t show right away.');
 }
 function alertBox(text) {
   $('#acc').classList.add('on');

@@ -455,3 +455,25 @@ small.pts{font-size:11px;color:var(--amber);font-weight:700}
 .premiumbox{display:grid;gap:6px;margin:16px 0;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(181,140,255,.08));border:1px solid rgba(255,200,87,.5)}
 .premiumbox span{font-size:14px;color:var(--mute)}.premiumbox button{justify-self:start}
 .premiumbox.on{border-color:var(--ok)}
+
+/* ---------- Terle Premium upsell ---------- */
+.gold{background:linear-gradient(135deg,#ffd36e,#ffb347);color:#1a1100;border:0;font-weight:600}
+.gold:hover:not(:disabled){background:linear-gradient(135deg,#ffe08f,#ffc06a);box-shadow:0 6px 26px rgba(255,200,87,.35)}
+.pill.gold{padding:0 14px}
+.pill.gold.on{background:transparent;color:var(--amber);border:1px solid rgba(255,200,87,.5);box-shadow:none}
+em.gold{background:none;color:var(--amber);font-style:normal;font-weight:600}
+.linkbtn.gold,#heroPremium button{background:none;border:0;color:var(--amber);font-weight:600;padding:6px 0;min-height:0;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,200,87,.4)}
+#heroPremium button:hover{text-decoration-color:var(--amber);box-shadow:none;background:none}
+#heroPremium{margin:14px 0 0}
+.pbanner{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 18px;margin:10px 0 14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,200,87,.14),rgba(255,179,71,.04));border:1px solid rgba(255,200,87,.4);text-align:start}
+.pbanner>i{font-style:normal;font-size:26px}
+.pbanner b{display:block;color:var(--amber)}
+.pbanner span{display:block;font-size:14px;opacity:.85;margin-top:2px}
+.pbanner button{white-space:nowrap;min-height:44px;padding:0 20px;border-radius:999px}
+#sumbox .pbanner{margin:16px 0 4px}
+.perks{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px;opacity:.9}
+.perks li::before{content:'✓ ';color:var(--amber);font-weight:700}
+.pbadge{display:inline-block;padding:2px 10px;border-radius:999px;background:rgba(255,200,87,.15);color:var(--amber);border:1px solid rgba(255,200,87,.45);font-size:13px;font-weight:600}
+@media(max-width:600px){.pbanner{grid-template-columns:auto 1fr}.pbanner button{grid-column:1/-1}}
+.mode small.ptag{color:var(--amber);font-weight:600;margin-top:-4px}

@@ -12,6 +12,7 @@
   <div class="wrap navin">
    <button class="brand" data-nav="top" aria-label="Terle home"><span class="dot"></span><span class="bname">Terle</span></button>
    <div class="navlinks"><button data-nav="games">Games</button><button data-nav="daily">Daily</button><button data-nav="board">Leaderboard</button><button id="profileBtn">Profile</button></div>
+   <button id="premiumBtn" class="pill gold" data-premium hidden>⭐ Go Premium</button>
    <button id="langBtn" class="pill langbtn">FR</button>
    <button id="accountBtn" class="pill" hidden>Sign in</button>
   </div>
@@ -25,6 +26,7 @@
    <h1>Terle</h1>
    <p class="lede" id="heroLine">Name every country, flag, capital and border.</p>
    <div class="herobtns"><button id="exploreGames" class="cta">Explore games →</button><button id="playDaily" class="ghost">Today’s daily games</button></div>
+   <p id="heroPremium"></p>
    <p id="globeCap"></p>
    <div id="heroStats" class="hstrip"></div>
   </div>
@@ -36,6 +38,7 @@
    <div class="tabs2" role="tablist" aria-label="Game categories" id="cats"></div>
    <input id="gsearch" type="search" placeholder="Search games…" aria-label="Search games" autocomplete="off">
   </div>
+  <div id="dailyPitch"></div>
   <div id="games" class="modes four"></div>
   <p id="noGames" class="note" hidden>No games match your search.</p>
  </section>
