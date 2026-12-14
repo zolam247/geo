@@ -75,7 +75,7 @@ function stats() {
 function setButtons() {
   const impl = G.impl, st = G.state;
   $('#go').textContent = st === 'run' ? 'Pause' : st === 'paused' ? 'Resume' : 'Start';
-  $('#go').hidden = impl.pausable === false && st !== 'idle';
+  $('#go').hidden = st === 'idle' || st === 'done' || impl.pausable === false;
   $('#go').disabled = st === 'done';
   $('#skip').hidden = !(impl.skipBtn ?? !!impl.skip); $('#skip').disabled = st !== 'run';
   $('#skip').textContent = impl.skipLabel || 'Skip';
@@ -102,8 +102,17 @@ export function newGame() {
   impl.setup(ctx);
   map.project(); map.paint(); impl.focus ? impl.focus() : map.fit();
   setButtons(); stats(); showBest();
-  if (G.state === 'idle' && !$('#msg').textContent) say(impl.intro || (impl.autoStart ? 'Start typing — the clock starts with your first letter.' : 'Press Start when you’re ready.'));
+  if (G.state === 'idle' && !$('#msg').textContent && impl.autoStart) say(impl.intro && !/Press Start/.test(impl.intro) ? impl.intro : 'Start typing — the clock starts with your first letter.');
   saveSettings();
+  if (G.state === 'idle' && !impl.autoStart) startWhenReady(impl);
+}
+// Games start as soon as they open; flags (and the map, for map games) load first.
+let waitTimer = 0;
+function startWhenReady(impl, tries = 0) {
+  clearTimeout(waitTimer);
+  const ready = G.flags && (impl.map === false || map.ready());
+  if ((ready || tries > 60) && G.impl === impl && G.state === 'idle') { start(); return; }
+  if (G.impl === impl && G.state === 'idle') { say('Loading…'); waitTimer = setTimeout(() => startWhenReady(impl, tries + 1), 100); }
 }
 export function start() {
   if (G.state === 'done' || G.state === 'run') return;

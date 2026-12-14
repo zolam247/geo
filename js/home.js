@@ -97,14 +97,15 @@ function countryOfDay() {
 
 export function renderHome() {
   heroStats(); countryOfDay();
+  $('#play').textContent = `Play ${INFO[G.mode][0]}`;
   $('#modes').innerHTML = [...CLASSIC, 'explore'].map(card).join('');
   $('#games').innerHTML = EXTRA.map(card).join('');
   const reg = usesRegion(G.mode), tim = usesTimer(G.mode);
-  $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}" ${reg ? '' : 'disabled'}>${esc(r === 'World' ? 'Whole world' : r)}</button>`).join('');
-  $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}" ${tim ? '' : 'disabled'}>${m ? m + ' min' : 'Stopwatch'}</button>`).join('');
-  $('#regionNote').textContent = reg ? '' : 'The daily mystery is the same for everyone, worldwide.';
-  $('#timerNote').textContent = tim ? '' : { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', memory: 'No clock — fewest moves wins.', explore: 'No clock, no score.', popguess: 'No clock — 10 guesses.', language: '20 seconds per language.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
-  $('#play2').textContent = `Play ${INFO[G.mode][0]} →`;
+  $('#regions').innerHTML = ['World', ...CONTS].map(r => `<button data-region="${r}" aria-pressed="${G.region === r}">${esc(r === 'World' ? 'Whole world' : r)}</button>`).join('');
+  $('#timers').innerHTML = TIMERS.map(m => `<button data-timer="${m}" aria-pressed="${G.timer === m}">${m ? m + ' min' : 'Stopwatch'}</button>`).join('');
+  $('#regionNote').textContent = 'The daily mystery is always worldwide.';
+  $('#timerNote').textContent = 'Used by the map quizzes, Borders and Outline quiz; the other games have their own clock.';
+  void { daily: 'Six guesses, no clock.', hl: 'No clock — one mistake ends the run.', chain: '20 seconds per link.', speed: 'Always 60 seconds.', sorter: 'Always 60 seconds.', memory: 'No clock — fewest moves wins.', explore: 'No clock, no score.', popguess: 'No clock — 10 guesses.', language: '20 seconds per language.', locate: 'One click per round, no clock.', road: 'Limited guesses instead of a clock.' }[G.mode] || '';
   const r = getResult();
   $('#globeCap').innerHTML = r ? `${esc(INFO[G.mode][0])} · last game: <b>${r.found.length}</b>${r.n ? ' / ' + r.n : ''}${r.missed.length ? ` · <i>${r.missed.length} missed</i>` : ''}` : `${esc(INFO[G.mode][0])} · no game played here yet`;
   showResult(r, reg ? G.region : 'World');
@@ -120,17 +121,16 @@ export function renderLeaderboard() {
 export function initHome(onPlay) {
   $('#home').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.id === 'play' || b.id === 'play2') { onPlay(); return; }
+    if (b.id === 'play') { onPlay(); return; }
     if (b.id === 'playDaily') { G.mode = 'daily'; saveSettings(); onPlay(); return; }
     let sel;
-    if (b.dataset.mode) { G.mode = b.dataset.mode; sel = `[data-mode="${G.mode}"]`; }
+    if (b.dataset.mode) { G.mode = b.dataset.mode; saveSettings(); onPlay(); return; }
     else if (b.dataset.region) { G.region = b.dataset.region; sel = `[data-region="${G.region}"]`; }
     else if (b.dataset.timer) { G.timer = +b.dataset.timer; sel = `[data-timer="${G.timer}"]`; }
     else return;
     saveSettings(); renderHome();
     $('#home ' + sel)?.focus();
   });
-  $('#home').addEventListener('dblclick', e => { if (e.target.closest('.mode')) onPlay(); });
 }
 
 /* ---------- online panels (public site only) ---------- */
