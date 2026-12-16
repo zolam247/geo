@@ -3,7 +3,7 @@
 // Each subscription is emailed once per renewal: the renewal date is stored in its Stripe metadata.
 import Stripe from 'https://esm.sh/stripe@14?target=denonext';
 
-const stripe = new Stripe(Deno.env.get('STRIPE_API_KEY') ?? '', { apiVersion: '2024-11-20' });
+const stripe = new Stripe(Deno.env.get('STRIPE_API_KEY') ?? '', { apiVersion: '2024-11-20.acacia' });
 const SITE = 'https://geo-sable-sigma.vercel.app/';
 const DAY = 86400;
 const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
