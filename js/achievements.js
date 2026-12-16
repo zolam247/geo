@@ -21,7 +21,6 @@ export const ACHIEVEMENTS = [
   { id: 'chain', icon: '⧉', name: 'Chain gang', desc: 'Link 10 countries in a chain', test: (m, r, res) => m === 'chain' && res.v >= 10 },
   { id: 'road', icon: '⊕', name: 'Road warrior', desc: 'Finish a road trip at par', test: (m, r, res) => m === 'road' && res.atPar },
   { id: 'shape', icon: '⬡', name: 'Shape shifter', desc: 'Name all 10 outlines in an outline quiz', test: (m, r, res) => m === 'shapes' && res.v >= 10 },
-  { id: 'sorter', icon: '☰', name: 'Continental', desc: 'Sort 30 countries in one continent sorter game', test: (m, r, res) => m === 'sorter' && res.v >= 30 },
   { id: 'pin', icon: '⌖', name: 'Bullseye', desc: 'Score 8,000 points at Pin it', test: (m, r, res) => m === 'locate' && res.v >= 8000 },
   { id: 'poly', icon: 'Aa', name: 'Polyglot', desc: 'Answer all 10 languages in a language quiz', test: (m, r, res) => m === 'language' && res.right === 10 },
   { id: 'census', icon: '⁂', name: 'Census taker', desc: 'Score 8,000 points at population guess', test: (m, r, res) => m === 'popguess' && res.v >= 8000 },

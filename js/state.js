@@ -1,7 +1,7 @@
 // Shared game state, constants and small helpers.
 export const CONTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
 export const CLASSIC = ['type', 'click', 'cap', 'rcap', 'flag'];
-export const EXTRA = ['shapes', 'locate', 'borders', 'sorter', 'hl', 'draw', 'language', 'popguess', 'chain', 'speed', 'road'];
+export const EXTRA = ['shapes', 'locate', 'borders', 'hl', 'draw', 'language', 'popguess', 'chain', 'speed', 'road'];
 export const MODES = [...CLASSIC, ...EXTRA];
 export const ALL_MODES = [...MODES, 'explore'];
 export const TIMERS = [0, 5, 10, 15, 20, 30];
@@ -82,9 +82,18 @@ export function loadSettings() {
   for (const id of TOGGLES) if (typeof s[id] === 'boolean') $('#' + id).checked = s[id];
 }
 export function saveSettings() {
-  const o = { mode: G.mode, region: G.region, tsel: G.timer };
+  const old = store.get('settings', {});
+  const per = { ...(old.per || {}), [G.mode]: { region: G.region, tsel: G.timer } }; // each game keeps its own region and time
+  const o = { mode: G.mode, region: G.region, tsel: G.timer, per };
   for (const id of TOGGLES) o[id] = $('#' + id).checked;
   store.set('settings', o);
+}
+// Switch game: settings changed in one game don't carry over to another.
+export function selectMode(m) {
+  const per = store.get('settings', {}).per || {}, s = per[m] || {};
+  G.mode = m;
+  G.region = s.region === 'World' || CONTS.includes(s.region) ? s.region : 'World';
+  G.timer = TIMERS.includes(+s.tsel) ? +s.tsel : 15;
 }
 
 // Which settings each mode uses (the home menu greys out the rest).

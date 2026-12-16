@@ -16,7 +16,6 @@ A home menu with a spinning globe lets you pick the mode, region, timer and lang
 - **Road trip** – connect two countries by naming the neighbours in between, within a guess limit.
 - **Outline quiz** – name countries from their shape.
 - **Pin it** – click where a country is; points for how close you get.
-- **Continent sorter** – 60 seconds to put countries on their continent.
 - **Flag memory** – match flag cards to country names in as few moves as possible.
 - **Language quiz** – name a country where each language is official.
 - **Population guess** – slide to a country's population; closer scores more.

@@ -1,5 +1,5 @@
 // Leaderboard page: the record holders of every game, for the whole world or one continent.
-import { G, $, CONTS, CLASSIC, EXTRA, esc, fmt, store, usesRegion } from './state.js';
+import { G, $, CONTS, CLASSIC, EXTRA, esc, fmt, store, usesRegion, selectMode } from './state.js';
 import { INFO, scoreText } from './home.js';
 import { allRecords, boardStatus } from './leaderboard.js';
 import * as online from './online.js';
@@ -14,7 +14,6 @@ const RECORD = {
   shapes: { label: 'Fastest to name every outline', complete: true },
   locate: { label: 'Highest Pin it score' },
   borders: { label: 'Most neighbours named' },
-  sorter: { label: 'Most countries sorted' },
   hl: { label: 'Longest higher-or-lower streak' },
   draw: { label: 'Best drawn borders' },
   language: { label: 'Most niche language score' },
@@ -66,7 +65,7 @@ export async function renderRecords(onPlay) {
   const modes = [...CLASSIC, 'shapes', ...EXTRA.filter(m => m !== 'shapes')].filter(m => RECORD[m] && (usesRegion(m) || region === 'World'));
   el.innerHTML = (note ? `<p class="note recnote">${esc(note)}</p>` : '') + `<div class="rgrid2">${modes.map(m => card(m, rank(rows, m))).join('')}</div>`;
   el.querySelectorAll('.who').forEach(s => { s.textContent = s.dataset.name; });
-  el.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { G.mode = b.dataset.play; if (usesRegion(G.mode)) G.region = region; onPlay(); });
+  el.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { selectMode(b.dataset.play); if (usesRegion(G.mode)) G.region = region; onPlay(); });
 }
 
 export function initRecords(onPlay) {

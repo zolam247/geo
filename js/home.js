@@ -1,7 +1,7 @@
 // Home menu: game cards, region / timer chips, leaderboard, history and achievements.
 import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer, LOC, name } from './state.js';
 import { showResult } from './globe.js';
-import { ONCE_A_DAY, playedToday } from './state.js';
+import { ONCE_A_DAY, playedToday, selectMode } from './state.js';
 import { pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
 import { progressOf } from './progress.js';
 import { renderAchievements } from './achievements.js';
@@ -41,7 +41,6 @@ export const INFO = {
   chain: ['Country chain', 'Each country starts with the last letter of the one before.'],
   speed: ['Speed run', 'Race the clock on flags, capitals or outlines — your choice of mix and time.'],
   shapes: ['Outline quiz', 'Name each country from its shape alone.'],
-  sorter: ['Continent sorter', 'Put as many countries as you can on the right continent before time runs out.'],
   locate: ['Pin it', 'Click where each country is. The closer you get, the more points.'],
   language: ['Language quiz', 'Name a country where each language is official. The more niche your answer, the better.'],
   explore: ['Explore the map', 'No score, no clock: every country labelled, with fact cards.'],
@@ -56,7 +55,6 @@ export const scoreText = (m, b) => {
   if (m === 'speed') return `${b.v} correct`;
   if (m === 'draw') return `${b.v} / 500`;
   if (m === 'road' || m === 'locate' || m === 'popguess') return `${b.v.toLocaleString(LOC())} pts`;
-  if (m === 'sorter') return `${b.v} right`;
   return `${b.v}/${b.n}`;
 };
 
@@ -138,11 +136,16 @@ export function initHome(onPlay, goHomeScreen) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.cat) { cat = b.dataset.cat; store.set('homeCat', cat); renderGames(); return; }
     if (b.id === 'exploreGames') { showView('games'); return; }
-    if (b.id === 'weekly') { const w = weekly(); G.mode = w.mode; G.region = w.region; if (w.timer != null) G.timer = w.timer; saveSettings(); onPlay(); return; }
+    if (b.id === 'weekly') {
+      const w = weekly(), s = store.get('settings', {}), keep = (s.per || {})[w.mode];
+      selectMode(w.mode); G.region = w.region; if (w.timer != null) G.timer = w.timer; saveSettings(); onPlay();
+      const s2 = store.get('settings', {}); s2.per = { ...(s2.per || {}) }; if (keep) s2.per[w.mode] = keep; else delete s2.per[w.mode]; store.set('settings', s2); // the weekly setup doesn't become this game's usual settings
+      return;
+    }
     if (b.id === 'play') { onPlay(); return; }
     if (b.id === 'playDaily') { cat = 'daily'; store.set('homeCat', cat); $('#gsearch').value = ''; renderGames(); showView('daily'); return; }
     let sel;
-    if (b.dataset.mode) { G.mode = b.dataset.mode; saveSettings(); onPlay(); return; }
+    if (b.dataset.mode) { selectMode(b.dataset.mode); saveSettings(); onPlay(); return; }
     else if (b.dataset.region) { G.region = b.dataset.region; sel = `[data-region="${G.region}"]`; }
     else if (b.dataset.timer) { G.timer = +b.dataset.timer; sel = `[data-timer="${G.timer}"]`; }
     else return;
@@ -189,7 +192,7 @@ const CATS = [
   ['flags', 'Flags and capitals', ['flag', 'cap', 'rcap', 'language']],
   ['daily', 'Daily', [...ONCE_A_DAY]],
   ['puzzles', 'Puzzles', ['shapes', 'draw', 'hl', 'popguess', 'chain']],
-  ['speed', 'Speed', ['speed', 'sorter']],
+  ['speed', 'Speed', ['speed']],
 ];
 let cat = store.get('homeCat', 'all');
 function renderGames() {

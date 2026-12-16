@@ -12,7 +12,6 @@ import chain from './games/chain.js';
 import speed from './games/speed.js';
 import road from './games/road.js';
 import shapes from './games/shapes.js';
-import sorter from './games/sorter.js';
 import locate from './games/locate.js';
 import explore from './games/explore.js';
 import language from './games/language.js';
@@ -25,7 +24,7 @@ import { ONCE_A_DAY, playedToday, markPlayed, untilTomorrow, seeded, today, hist
 import { openPremium, pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
 import { ctxRef } from './games/ctx.js';
 
-export const GAMES = { ...classic, borders, hl, chain, speed, road, shapes, sorter, locate, explore, language, popguess, draw };
+export const GAMES = { ...classic, borders, hl, chain, speed, road, shapes, locate, explore, language, popguess, draw };
 
 const list = $('#list');
 let goHome = () => {};
