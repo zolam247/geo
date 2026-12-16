@@ -4,31 +4,27 @@ Terle is a browser geography game site covering 197 countries (UN members plus V
 
 A home menu with a spinning globe lets you pick the mode, region, timer and language; the game itself uses a dark, space-style map.
 
-## Games
-**Map quizzes** (any region, any timer): type every country · click on the map · capitals · reverse capitals · flags.
+## Games (16)
+**Unlimited** (any region, any time limit): type every country · click on the map · capitals · reverse capitals · flags · speed run · explore the map.
 
-**More games**
-- **Daily mystery** – one hidden country a day (same for everyone); six guesses, each showing distance, direction and closeness.
-- **Borders** – name every land neighbour of the highlighted country, 10 rounds.
-- **Higher or lower** – which has more people (World Bank 2018) or more land? One mistake ends the run.
-- **Country chain** – each country must start with the last letter of the previous one; 20 seconds per link.
-- **Speed run** – 60 seconds of mixed flag and capital questions.
-- **Road trip** – connect two countries by naming the neighbours in between, within a guess limit.
-- **Outline quiz** – name countries from their shape.
-- **Pin it** – click where a country is; points for how close you get.
-- **Flag memory** – match flag cards to country names in as few moves as possible.
-- **Language quiz** – name a country where each language is official.
-- **Population guess** – slide to a country's population; closer scores more.
-- **Explore the map** – no score: every country labelled, click for a fact card.
+**Daily** (once a day, the same puzzle for everyone; Premium can replay them, play past days or a random puzzle):
+- **Outline quiz** – 10 country shapes.
+- **Pin it** – click where each country is; closer scores more (10 rounds).
+- **Borders** – name every land neighbour of today's country.
+- **Higher or lower** – more people or more land? Get 10 in a row.
+- **Draw the border** – draw a country from memory (5 rounds).
+- **Language quiz** – the more niche your answer, the better (10 rounds).
+- **Population guess** – slide to each country's population (10 rounds).
+- **Country chain** – link 10 countries, each starting with the last letter of the one before.
+- **Road trip** – connect two countries through their neighbours.
+
+**Head-to-head rooms** – flags, capitals, reverse capitals, outlines, Pin it or Higher or lower; any player picks the game, region, number of questions and time; rematch as often as you like.
 
 ## Features
-- Optional sound effects, a country of the day, and a stats strip on the home page.
-- Fact cards on hover: flag, capital, population, area, languages, currency.
-- Real flag proportions; territories (Greenland, Western Sahara, Puerto Rico…) light up with their country.
-- Rank titles, confetti, 21 achievements, copyable share text for every result.
-- History chart, best scores and the home globe's last result per game, all saved in the browser.
-- Shared leaderboard when the game runs as a claude.ai artifact (uses its database); hidden elsewhere.
-- Answers accepted in English, French and 20+ other languages.
+- English / French interface, answers accepted in 20+ languages.
+- Accounts with profiles, XP and levels, 25 achievements, friends, sync between devices and world leaderboards (top 50).
+- Terle Premium: 7-day free trial then $50 USD/year, or $5 USD/month, or $50 USD/year — unlimited daily games, the daily archive (last 30 days) and detailed stats (accuracy map, weakest countries, per-game averages, weekly progress).
+- Terms, privacy and refund pages (`terms.html`, `privacy.html`, `refunds.html`).
 
 ## Run
 The page fetches its data files, so serve the folder:
@@ -58,16 +54,24 @@ js/map.js           game map: drawing, colours, labels, zoom, tooltip
 js/game.js          game controller: clock, header, scoring, summary
 js/games/*.js       one file per game (classic.js holds the five map quizzes)
 js/achievements.js  achievement list and checks
-js/leaderboard.js   shared leaderboard (claude.ai database)
+js/leaderboard.js   leaderboards (Supabase on the site, the artifact database on claude.ai)
+js/online.js        accounts, sync, friends, Premium status (Supabase)
+js/account.js       account panel, Premium plans, billing portal
+js/profile.js       profile page; js/stats.js detailed stats (Premium)
+js/rooms.js         head-to-head rooms
+js/i18n.js          French translation layer
 js/fx.js            confetti and toasts
-data/               countries.json, world.json (map), globe.json, flags.json
+data/               countries.json, world.json (map), globe.json, flags/<code>.svg (one file per flag)
 tools/build.js      regenerates the data files
 ```
 
 ## Online features (public site)
-Accounts, world leaderboards, friends' daily board and head-to-head flag rooms use Supabase
-(project `name-every-country`, settings in `js/config.js`). Tables: `profiles`, `scores`, `daily_results`,
-`follows`, `h2h_stats` — all with row-level security so players can only change their own rows.
-Rooms use Supabase Realtime broadcast and presence on a channel named after the room code; the room's host
-picks the flags and decides who answered first. On claude.ai these features switch off and the artifact's own
-database runs the leaderboard instead.
+Accounts, leaderboards, friends, sync and rooms use Supabase (project `name-every-country`, settings in `js/config.js`).
+Tables: `profiles`, `scores`, `daily_results`, `daily_plays`, `follows`, `h2h_stats`, `user_data` — all with row-level
+security so players can only change their own rows; billing columns on `profiles` can only be set by the server.
+Rooms use Supabase Realtime broadcast and presence; the room's host keeps the settings and decides who scored.
+
+Payments: three Stripe Payment Links (in `js/config.js`) redirect back to `/?premium=welcome`. The `stripe-webhook`
+edge function sets `premium_until`, `premium_plan` and `trial_used`; the `stripe-portal` edge function opens Stripe's
+billing portal (cancel, switch plan, change card). Both need the Supabase secrets `STRIPE_API_KEY` and
+`STRIPE_WEBHOOK_SIGNING_SECRET`. On claude.ai these features switch off and the artifact's own database runs the leaderboard.

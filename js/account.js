@@ -141,13 +141,13 @@ export function openPremium() {
   if (online.isPremium()) { alertBox(`You’re Premium (${planName(online.me.profile.premium_plan)}) until ${new Date(online.me.profile.premium_until).toLocaleDateString(LOC())}. Manage it from your account.`); return; }
   const trial = !online.me.profile.trial_used;
   const plans = [
-    ...(trial ? [['trial', 'Free for 7 days', 'then $50 USD / year', 'Try it free — cancel before day 7 and you pay nothing.', true]] : []),
-    ['monthly', '$5 USD', 'per month', 'Cancel any time.', false],
-    ['yearly', '$50 USD', 'per year', 'Two months free compared with monthly.', !trial],
+    ...(trial ? [['trial', 'Free for 7 days', 'then $50 USD / year', 'Try it free — cancel before day 7 and you pay nothing.', 'Try free']] : []),
+    ['monthly', '$5 USD', 'per month', 'Cancel any time.', ''],
+    ['yearly', '$50 USD', 'per year', 'Two months free compared with monthly.', 'Best value'],
   ];
   $('#acc').classList.add('on');
   box().innerHTML = `<h2>★ Terle Premium</h2><ul class="perks">${PERKS.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-    <div class="plans">${plans.map(([k, price, per, note, best]) => `<button class="plan${best ? ' best' : ''}" data-plan="${k}">${best ? '<i>Best value</i>' : ''}<b>${esc(price)}</b><span>${esc(per)}</span><small>${esc(note)}</small></button>`).join('')}</div>
+    <div class="plans n${plans.length}">${plans.map(([k, price, per, note, tag]) => `<button class="plan${tag ? ' best' : ''}" data-plan="${k}">${tag ? `<i>${esc(tag)}</i>` : ''}<b>${esc(price)}</b><span>${esc(per)}</span><small>${esc(note)}</small></button>`).join('')}</div>
     <p class="note">Plus applicable taxes. Payment is handled by Stripe. By subscribing you agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="refunds.html" target="_blank">Refund policy</a>.</p>
     <div class="row"><button id="accClose">Not now</button></div>`;
   $('#accClose').onclick = close;

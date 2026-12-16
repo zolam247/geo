@@ -37,8 +37,8 @@ export const INFO = {
   flag: ['Flags', 'A flag appears. Type the country it belongs to.'],
   daily: ['Daily mystery', 'One hidden country a day. Three guesses, with distance and direction hints.'],
   borders: ['Borders', 'Name every land neighbour of today’s country. No clock.'],
-  hl: ['Higher or lower', 'Which has more people, or more land? Keep the streak alive.'],
-  chain: ['Country chain', 'Each country starts with the last letter of the one before.'],
+  hl: ['Higher or lower', 'Which has more people, or more land? Get 10 right in a row.'],
+  chain: ['Country chain', 'Each country starts with the last letter of the one before. Link 10.'],
   speed: ['Speed run', 'Race the clock on flags, capitals or outlines — your choice of mix and time.'],
   shapes: ['Outline quiz', 'Name each country from its shape alone.'],
   locate: ['Pin it', 'Click where each country is. The closer you get, the more points.'],
@@ -216,17 +216,17 @@ function renderGames() {
   $('#noGames').hidden = shown.length > 0;
 }
 // One featured game a week, the same for everyone; it changes every Monday.
-const WEEKLY = [
+const WEEKLY = [ // only unlimited games, so the weekly challenge never runs into a once-a-day lock
   { mode: 'flag', region: 'Africa', timer: 0, title: 'Flags of Africa' },
   { mode: 'cap', region: 'Europe', timer: 0, title: 'Capitals of Europe' },
-  { mode: 'shapes', region: 'Asia', timer: 0, title: 'Outlines of Asia' },
-  { mode: 'locate', region: 'South America', title: 'Pin South America' },
+  { mode: 'click', region: 'Asia', timer: 0, title: 'Find Asia on the map' },
+  { mode: 'type', region: 'South America', timer: 0, title: 'Name South America' },
   { mode: 'type', region: 'World', timer: 15, title: 'The whole world in 15 minutes' },
   { mode: 'click', region: 'Oceania', timer: 0, title: 'Find Oceania on the map' },
-  { mode: 'borders', region: 'Europe', title: 'European borders' },
+  { mode: 'flag', region: 'Europe', timer: 0, title: 'Flags of Europe' },
   { mode: 'rcap', region: 'North America', timer: 0, title: 'Reverse capitals of North America' },
-  { mode: 'draw', region: 'World', title: 'Draw the world' },
-  { mode: 'popguess', region: 'Asia', title: 'How many live in Asia?' },
+  { mode: 'cap', region: 'Africa', timer: 0, title: 'Capitals of Africa' },
+  { mode: 'rcap', region: 'Asia', timer: 0, title: 'Reverse capitals of Asia' },
   { mode: 'flag', region: 'World', timer: 10, title: 'World flags in 10 minutes' },
   { mode: 'speed', region: 'Europe', title: 'Speed run: Europe' },
 ];
