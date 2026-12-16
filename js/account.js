@@ -142,16 +142,23 @@ export function openPremium() {
   const trial = !online.me.profile.trial_used;
   const plans = [
     ...(trial ? [['trial', 'Free for 7 days', 'then $50 USD / year', 'Try it free — cancel before day 7 and you pay nothing.', 'Try free']] : []),
-    ['monthly', '$5 USD', 'per month', 'Cancel any time.', ''],
-    ['yearly', '$50 USD', 'per year', 'Two months free compared with monthly.', 'Best value'],
+    ['monthly', '$5 USD', 'per month', 'Cancel any time — unused days refunded.', ''],
+    ['yearly', '$50 USD', 'per year', 'Two months free. Cancel any time — unused months refunded.', 'Best value'],
   ];
   $('#acc').classList.add('on');
   box().innerHTML = `<h2>★ Terle Premium</h2><ul class="perks">${PERKS.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
     <div class="plans n${plans.length}">${plans.map(([k, price, per, note, tag]) => `<button class="plan${tag ? ' best' : ''}" data-plan="${k}">${tag ? `<i>${esc(tag)}</i>` : ''}<b>${esc(price)}</b><span>${esc(per)}</span><small>${esc(note)}</small></button>`).join('')}</div>
-    <p class="note">Plus applicable taxes. Payment is handled by Stripe. By subscribing you agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="refunds.html" target="_blank">Refund policy</a>.</p>
+    <label class="consent"><input type="checkbox" id="planOk"><span>I understand my plan <b>renews automatically</b> until I cancel, and I agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="refunds.html" target="_blank">Refund policy</a>.</span></label>
+    <p class="note">Prices in US dollars, plus applicable taxes. Payment is handled by Stripe. Cancel any time from your account; a first payment cancelled within 14 days is refunded in full.</p>
     <div class="row"><button id="accClose">Not now</button></div>`;
   $('#accClose').onclick = close;
-  box().querySelectorAll('[data-plan]').forEach(b => b.onclick = () => checkout(b.dataset.plan));
+  const ok = $('#planOk');
+  const sync = () => box().querySelectorAll('[data-plan]').forEach(b => b.classList.toggle('needok', !ok.checked));
+  ok.onchange = sync; sync();
+  box().querySelectorAll('[data-plan]').forEach(b => b.onclick = () => {
+    if (!ok.checked) { const l = box().querySelector('.consent'); l.classList.remove('nudge'); void l.offsetWidth; l.classList.add('nudge'); ok.focus(); return; }
+    checkout(b.dataset.plan);
+  });
 }
 function checkout(plan) {
   const url = new URL(STRIPE_LINKS[plan]);

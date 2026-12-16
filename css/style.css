@@ -588,3 +588,9 @@ a.brand{text-decoration:none;color:inherit}
 .plans.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.plans.n2{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:520px){.plans.n3,.plans.n2{grid-template-columns:1fr}}
 #acc .box:has(.plans){width:min(640px,94vw);max-width:640px}
 .legalpage #lp{margin-left:auto}
+
+.consent{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;margin:6px 0 8px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:14px;line-height:1.45;cursor:pointer}
+.consent input{width:18px;height:18px;margin-top:2px;accent-color:var(--cyan)}.consent a{color:var(--cyan)}
+.consent.nudge{animation:nudge .45s;border-color:var(--amber)}
+@keyframes nudge{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.plan.needok{opacity:.55}

@@ -73,5 +73,8 @@ Rooms use Supabase Realtime broadcast and presence; the room's host keeps the se
 
 Payments: three Stripe Payment Links (in `js/config.js`) redirect back to `/?premium=welcome`. The `stripe-webhook`
 edge function sets `premium_until`, `premium_plan` and `trial_used`; the `stripe-portal` edge function opens Stripe's
-billing portal (cancel, switch plan, change card). Both need the Supabase secrets `STRIPE_API_KEY` and
+billing portal (cancel, switch plan, change card). When a player cancels, `stripe-webhook` refunds automatically
+(first payment within 14 days in full; then unused whole months of a yearly plan or unused days of a monthly plan).
+`renewal-notices` runs daily from pg_cron and emails yearly subscribers 60–90 days before renewal once the secrets
+`RESEND_API_KEY` and `EMAIL_FROM` are set. The functions need the Supabase secrets `STRIPE_API_KEY` and
 `STRIPE_WEBHOOK_SIGNING_SECRET`. On claude.ai these features switch off and the artifact's own database runs the leaderboard.
