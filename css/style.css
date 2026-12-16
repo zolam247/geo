@@ -530,3 +530,4 @@ em.gold{background:none;color:var(--amber);font-style:normal;font-weight:600}
 @media(max-width:480px){.navlinks{display:none!important}}
 .rflag .shapebox{margin:10px auto 0;width:max-content}.rflag .sil.huge{width:min(320px,80vw);height:auto;aspect-ratio:320/220;display:block}.rflag .sil.huge path{fill:var(--amber);filter:drop-shadow(0 0 10px rgba(255,200,87,.6))}.rflag .sil.wait{display:grid;place-items:center;font-size:13px;color:var(--mute);height:120px}
 @media(max-width:480px){.navin{gap:6px}#premiumBtn{margin-left:auto}.topnav .pill{padding:0 9px;font-size:14px}#accountBtn{max-width:118px;overflow:hidden;text-overflow:ellipsis}}
+.rleft{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:rgba(255,95,109,.12);border:1px solid rgba(255,95,109,.4);color:#ffb3ba}.rleft b{color:#fff}

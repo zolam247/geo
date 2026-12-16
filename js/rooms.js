@@ -15,6 +15,7 @@ export const RGAMES = {
 };
 const ROUND_OPTS = [5, 10, 20, 0], SEC_OPTS = [10, 20, 30];
 let cfg = { game: 'flag', region: 'World', rounds: 10, secs: 20 };
+let seen = new Map(), known = new Map(); // who was here at the last check / everyone who played this game
 let ch = null, code = '', host = false, phase = 'lobby', round = -1, cur = null, scores = {}, order = [], used = new Set(), claimed = false, sent = false, hostTimer = 0, tick = 0, roundStart = 0, leaveHome = () => {};
 const body = () => $('#roomBody');
 const myId = () => online.me.user.id;
@@ -98,18 +99,23 @@ function playView(c) {
   clearInterval(tick); roundStart = Date.now();
   tick = setInterval(() => { const e = $('#rclock'); if (e) e.textContent = Math.max(0, cfg.secs - Math.floor((Date.now() - roundStart) / 1000)); }, 250);
 }
-function endView(final) {
-  phase = 'end'; clearInterval(tick);
-  const ps = players().map(p => ({ ...p, s: final[p.id] || 0 })).sort((a, b) => b.s - a.s);
+function endView(final, leftName = '') {
+  phase = 'end'; clearInterval(tick); clearTimeout(hostTimer);
+  const here = new Set(players().map(p => p.id));
+  for (const p of players()) known.set(p.id, p.name);
+  const ps = [...known].map(([id, nm]) => ({ id, name: nm, s: final[id] || 0, gone: !here.has(id) })).sort((a, b) => b.s - a.s);
   const top = ps[0]?.s ?? 0, winners = ps.filter(p => p.s === top);
-  const iWon = winners.length === 1 && winners[0].id === myId();
-  body().innerHTML = `<div class="panel rend"><h2>${winners.length > 1 ? 'It’s a draw!' : iWon ? 'You win!' : 'Game over'}</h2>
+  const iWon = leftName ? here.size === 1 : winners.length === 1 && winners[0].id === myId();
+  const alone = here.size < 2;
+  body().innerHTML = `<div class="panel rend">${leftName ? `<p class="rleft" role="alert"><b></b> left the game</p>` : ''}<h2>${leftName ? (alone ? 'Game ended' : 'Game over') : winners.length > 1 ? 'It’s a draw!' : iWon ? 'You win!' : 'Game over'}</h2>
     <p class="note">${cfgHtml(cfg)}</p>
     <ol class="board">${ps.map((p, i) => `<li class="${p.id === myId() ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="who"></span><b>${p.s}</b><small>points</small></li>`).join('')}</ol>
-    <div class="row"><button id="ragain" class="primary">Rematch</button><button id="rlobby">Change game</button></div></div>`;
-  body().querySelectorAll('.who').forEach((s, i) => { s.textContent = ps[i].name + (ps[i].id === myId() ? ' (you)' : ''); });
-  if (iWon) confetti(180);
-  if (ps.length >= 2) online.recordH2H(iWon).catch(() => {});
+    <div class="row">${alone ? '' : '<button id="ragain" class="primary">Rematch</button>'}<button id="rlobby">${alone ? 'Back to the room' : 'Change game'}</button></div>${alone ? '<p class="note">Share the room code to play again with someone else.</p>' : ''}</div>`;
+  body().querySelectorAll('.who').forEach((s, i) => { s.textContent = ps[i].name + (ps[i].id === myId() ? ' (you)' : '') + (ps[i].gone ? ' — left' : ''); });
+  if (leftName) body().querySelector('.rleft b').textContent = leftName;
+  if (iWon && !leftName) confetti(180);
+  if (ps.length >= 2 && !leftName) online.recordH2H(iWon).catch(() => {});
+  if (alone) { $('#rlobby').onclick = () => { scores = {}; lobby(); }; return; }
   $('#ragain').onclick = () => { if (host) hostStart(); else ch.send({ type: 'broadcast', event: 'startReq', payload: {} }); };
   $('#rlobby').onclick = () => { if (host) { scores = {}; ch.send({ type: 'broadcast', event: 'lobby', payload: {} }); } else ch.send({ type: 'broadcast', event: 'lobbyReq', payload: {} }); };
 }
@@ -141,7 +147,7 @@ function hostClaim({ i, uid }) {
 }
 
 /* ---------- everyone ---------- */
-function onRound({ i, cid, scores: s, cfg: c }) { if (c) cfg = c; round = i; cur = G.byId[cid]; scores = s || {}; claimed = false; sent = false; playView(cur); }
+function onRound({ i, cid, scores: s, cfg: c }) { if (c) cfg = c; if (i === 0) known = new Map(players().map(p => [p.id, p.name])); round = i; cur = G.byId[cid]; scores = s || {}; claimed = false; sent = false; playView(cur); }
 function onPoint({ i, uid, cid, scores: s }) {
   if (i !== round) return; claimed = true; scores = s; clearInterval(tick);
   const c = G.byId[cid], q = $('#rq'); if (q) q.disabled = true;
@@ -155,14 +161,27 @@ function onReveal({ i, cid }) {
 
 async function join(c, asHost) {
   await leave();
-  code = c; host = asHost; phase = 'lobby'; scores = {}; if (asHost) cfg = { game: 'flag', region: 'World', rounds: 10, secs: 20 };
+  code = c; host = asHost; phase = 'lobby'; scores = {}; seen = new Map(); known = new Map(); if (asHost) cfg = { game: 'flag', region: 'World', rounds: 10, secs: 20 };
   $('#roomCode').textContent = code;
   body().innerHTML = '<p class="note">Connecting…</p>';
   ch = online.sb.channel('room-' + code, { config: { presence: { key: myId() }, broadcast: { self: true } } });
   ch.on('presence', { event: 'sync' }, () => {
+    const now = players(), ids = new Set(now.map(p => p.id));
+    const gone = [...seen].filter(([id]) => !ids.has(id) && id !== myId());
+    seen = new Map(now.map(p => [p.id, { name: p.name, host: p.host }]));
+    if (phase === 'play') for (const p of now) known.set(p.id, p.name);
     if (host) ch.send({ type: 'broadcast', event: 'cfg', payload: { cfg } }); // newcomers get the current settings
-    if (phase === 'lobby') lobby(); else if (phase === 'play') { const r = body().querySelector('.rscores'); if (r) { r.outerHTML = board(); fillBoardNames(); } }
-    if (!host && phase !== 'lobby' && !players().some(p => p.host)) { phase = 'end'; clearInterval(tick); body().innerHTML = '<div class="panel"><h2>The host left</h2><p class="note">This room has closed. Make a new one from the home page.</p></div>'; }
+    const goneNames = gone.map(([, p]) => p.name).join(', ');
+    if (!host && gone.some(([, p]) => p.host)) { // the host is the room: without it, everything stops
+      phase = 'end'; clearInterval(tick);
+      body().innerHTML = '<div class="panel"><p class="rleft" role="alert"><b></b> left the game</p><h2>The host left</h2><p class="note">This room has closed. Make a new one from the Games page.</p></div>';
+      body().querySelector('.rleft b').textContent = gone.find(([, p]) => p.host)[1].name;
+      return;
+    }
+    if (phase === 'play' && gone.length && now.length < 2) { endView(scores, goneNames); return; } // the other player left: end the game
+    if (phase === 'lobby') { lobby(); if (gone.length) say(`${goneNames} left the room.`); }
+    else if (phase === 'play') { const r = body().querySelector('.rscores'); if (r) { r.outerHTML = board(); fillBoardNames(); } if (gone.length) say(`${goneNames} left the game.`); }
+    else if (phase === 'end' && gone.length && now.length < 2 && $('#ragain')) endView(scores, goneNames);
   });
   ch.on('broadcast', { event: 'round' }, ({ payload }) => onRound(payload));
   ch.on('broadcast', { event: 'claim' }, ({ payload }) => hostClaim(payload));
@@ -191,6 +210,7 @@ export async function leave() {
 
 export function initRooms(goHome) {
   leaveHome = goHome;
+  addEventListener('pagehide', () => { if (ch) { try { ch.untrack(); } catch (e) { /* closing */ } } }); // closing the tab tells the others right away
   $('#roomHome').onclick = async () => { await leave(); leaveHome(); };
 }
 export function createRoom(show) { show(); join(newCode(), true); }
