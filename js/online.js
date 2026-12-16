@@ -32,6 +32,18 @@ async function setUser(user) {
   emit();
 }
 
+export async function refreshProfile() {
+  if (!sb || !me.user) return;
+  const { data } = await sb.from('profiles').select('*').eq('id', me.user.id).maybeSingle();
+  if (data) { me.profile = data; emit(); }
+}
+// A link to Stripe's billing portal for this player (cancel, switch plan, change card).
+export async function portalUrl() {
+  const { data, error } = await sb.functions.invoke('stripe-portal', { body: { returnUrl: location.origin + location.pathname } });
+  if (error || !data?.url) throw new Error(data?.error || error?.message || 'Could not open the billing page');
+  return data.url;
+}
+
 /* ---------- account ---------- */
 export const validName = n => /^[A-Za-z0-9_]{3,20}$/.test(n);
 export async function nameTaken(n) {

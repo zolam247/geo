@@ -8,7 +8,7 @@ import { initMap } from './map.js';
 import { initGlobe, startSpin, stopSpin, drawStars } from './globe.js';
 import { initLeaderboard } from './leaderboard.js';
 import { initOnline, onAuth } from './online.js';
-import { initAccount, setProfileOpener } from './account.js';
+import { initAccount, setProfileOpener, welcomeBack } from './account.js';
 import { renderProfile } from './profile.js';
 import { initRooms, createRoom, joinRoom } from './rooms.js';
 
@@ -67,5 +67,6 @@ async function boot() {
   onAuth(() => { if (!$('#home').hidden) refreshHome(); });
   initLeaderboard(() => { if (!$('#records').hidden) renderRecords(play); });
   renderOnline(onlineHandlers);
+  welcomeBack();
 }
 boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', '<p style="padding:24px">Could not load the game data.</p>'); });

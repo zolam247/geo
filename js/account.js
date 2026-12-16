@@ -1,9 +1,9 @@
 // Account panel: sign up, sign in, choose a username, manage friends.
-import { G, $, esc } from './state.js';
+import { G, $, esc, LOC } from './state.js';
 let openProfile = () => {};
 export const setProfileOpener = fn => { openProfile = fn; };
 import * as online from './online.js';
-import { STRIPE_PAYMENT_LINK } from './config.js';
+import { STRIPE_LINKS, STRIPE_PORTAL_LOGIN } from './config.js';
 
 const box = () => $('#accbox');
 let tab = 'in', busy = false;
@@ -46,7 +46,7 @@ async function render() {
     const home = m.profile.home || '';
     el.innerHTML = `<h2>${esc(m.profile.username)}</h2><p class="note">${esc(m.user.email || '')} · your progress is saved to this account and syncs between devices.</p>
       <div id="h2hRec" class="note"></div><div class="row left"><button id="myProfile">View my profile</button></div>
-      <div class="premiumbox ${online.isPremium() ? 'on' : ''}"><b>★ Terle Premium</b><span>${online.isPremium() ? `Active until ${esc(new Date(m.profile.premium_until).toLocaleDateString())} — every daily game is unlimited.` : 'Replay every daily game as often as you like. $5 USD a month, cancel any time.'}</span>${online.isPremium() ? '' : '<button id="accPremium" class="primary">Go Premium</button>'}</div>
+      <div class="premiumbox ${online.isPremium() ? 'on' : ''}"><b>★ Terle Premium</b><span>${online.isPremium() ? `${esc(planName(m.profile.premium_plan))} — ${m.profile.premium_plan === 'trial' ? 'free until' : 'active until'} ${esc(new Date(m.profile.premium_until).toLocaleDateString(LOC()))}.` : 'Unlimited daily games, the daily archive and detailed stats. From $5 USD a month, cancel any time.'}</span>${online.isPremium() ? '' : '<button id="accPremium" class="primary">See plans</button>'}</div>
       <h3>Profile</h3>
       <form id="unameForm" class="form inline"><input name="u" value="${esc(m.profile.username)}" aria-label="Username" pattern="[A-Za-z0-9_]{3,20}" required><button type="submit">Rename</button></form>
       <label class="form"><span class="note">Home country — its flag is your avatar</span><select id="homeSel"><option value="">None</option>${G.C.slice().sort((a, b) => a.n.localeCompare(b.n)).map(c => `<option value="${c.id}" ${c.id === home ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>
@@ -55,7 +55,10 @@ async function render() {
       <p id="accMsg" class="note" role="status"></p><ul id="friendList" class="flist"><li class="note">Loading…</li></ul>
       <h3>Password</h3><form id="pwForm" class="form inline"><input name="p" type="password" autocomplete="new-password" minlength="6" placeholder="New password" aria-label="New password" required><button type="submit">Change</button></form>
       <details class="danger"><summary>Delete account</summary><p class="note">This removes your account, scores, friends and saved progress from the server for good. Type <b>DELETE</b> to confirm.</p>
+        ${m.profile.stripe_customer ? '<p class="note"><b>Have a subscription?</b> Cancel it first with “Manage subscription” below — deleting your account doesn’t stop the billing.</p>' : ''}
         <form id="delForm" class="form inline"><input name="d" aria-label="Type DELETE to confirm" autocomplete="off"><button type="submit" class="dangerbtn">Delete forever</button></form></details>
+      ${m.profile.stripe_customer ? `<details class="billing"><summary>Manage subscription</summary><p class="note">Cancel, switch between monthly and yearly, change your card or download receipts on Stripe’s secure page.</p><div class="row left"><button id="accPortal">Open billing page</button></div></details>` : ''}
+      <p class="note legal"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refunds.html">Refunds</a></p>
       <div class="row"><button id="accOut">Sign out</button><button id="accClose" class="primary">Done</button></div>`;
     loadFriends();
     online.myH2H().then(r => { const e = $('#h2hRec'); if (e && r) e.textContent = `Head-to-head: ${r.wins} wins from ${r.played} games`; }).catch(() => {});
@@ -102,6 +105,10 @@ function wire() {
     const b = e.target.closest('[data-unfollow]'); if (b) { await online.unfollow(b.dataset.unfollow); loadFriends(); }
   };
   $('#accPremium') && ($('#accPremium').onclick = openPremium);
+  $('#accPortal') && ($('#accPortal').onclick = async () => {
+    const b = $('#accPortal'); b.disabled = true; b.textContent = 'Opening…';
+    try { location.href = await online.portalUrl(); } catch (err) { location.href = STRIPE_PORTAL_LOGIN; }
+  });
   $('#myProfile') && ($('#myProfile').onclick = () => { close(); openProfile(null); });
   const uf = $('#unameForm');
   if (uf) uf.onsubmit = async e => { e.preventDefault(); try { await online.updateUsername(new FormData(uf).get('u').trim()); msg('Username changed.'); } catch (err) { msg(err.message, true); } };
@@ -125,17 +132,47 @@ export function initAccount() {
   renderAccountButton();
 }
 
-// Premium: $5 USD a month through a Stripe Payment Link; the stripe-webhook function then marks the account.
+// Premium: three plans through Stripe Payment Links; the stripe-webhook function then marks the account.
+export const planName = p => ({ trial: 'Free trial', yearly: 'Yearly plan', monthly: 'Monthly plan' })[p] || 'Premium';
+const PERKS = ['Replay every daily game, unlimited', 'Play any past day from the daily archive', 'Detailed stats: your weakest countries, accuracy map and progress', '★ Premium badge on your profile'];
 export function openPremium() {
   if (!online.available()) { alertBox('Premium is available on the Terle website, where you can make an account.'); return; }
   if (!online.me.profile) { openAccount('up'); setTimeout(() => { const m = $('#accMsg'); if (m) m.textContent = 'Create an account first — Premium is linked to it.'; }, 50); return; }
-  if (online.isPremium()) { alertBox(`You’re Premium until ${new Date(online.me.profile.premium_until).toLocaleDateString()}. Enjoy unlimited games!`); return; }
-  if (!STRIPE_PAYMENT_LINK) { alertBox('Payments aren’t switched on yet — Premium will be available soon.'); return; }
-  const url = new URL(STRIPE_PAYMENT_LINK);
+  if (online.isPremium()) { alertBox(`You’re Premium (${planName(online.me.profile.premium_plan)}) until ${new Date(online.me.profile.premium_until).toLocaleDateString(LOC())}. Manage it from your account.`); return; }
+  const trial = !online.me.profile.trial_used;
+  const plans = [
+    ...(trial ? [['trial', 'Free for 7 days', 'then $50 USD / year', 'Try it free — cancel before day 7 and you pay nothing.', true]] : []),
+    ['monthly', '$5 USD', 'per month', 'Cancel any time.', false],
+    ['yearly', '$50 USD', 'per year', 'Two months free compared with monthly.', !trial],
+  ];
+  $('#acc').classList.add('on');
+  box().innerHTML = `<h2>★ Terle Premium</h2><ul class="perks">${PERKS.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+    <div class="plans">${plans.map(([k, price, per, note, best]) => `<button class="plan${best ? ' best' : ''}" data-plan="${k}">${best ? '<i>Best value</i>' : ''}<b>${esc(price)}</b><span>${esc(per)}</span><small>${esc(note)}</small></button>`).join('')}</div>
+    <p class="note">Plus applicable taxes. Payment is handled by Stripe. By subscribing you agree to the <a href="terms.html" target="_blank">Terms</a> and <a href="refunds.html" target="_blank">Refund policy</a>.</p>
+    <div class="row"><button id="accClose">Not now</button></div>`;
+  $('#accClose').onclick = close;
+  box().querySelectorAll('[data-plan]').forEach(b => b.onclick = () => checkout(b.dataset.plan));
+}
+function checkout(plan) {
+  const url = new URL(STRIPE_LINKS[plan]);
   url.searchParams.set('client_reference_id', online.me.user.id);
   if (online.me.user.email) url.searchParams.set('prefilled_email', online.me.user.email);
-  window.open(url.toString(), '_blank', 'noopener') || (location.href = url.toString());
-  alertBox('Finish paying in the Stripe tab. Premium switches on by itself within a few seconds of payment — reload Terle if it doesn’t show right away.');
+  location.href = url.toString(); // Stripe sends the player back to Terle when payment is done
+}
+// Back from Stripe (?premium=welcome): wait for the webhook to switch Premium on, then say hello.
+export async function welcomeBack() {
+  const u = new URL(location.href);
+  if (u.searchParams.get('premium') !== 'welcome') return;
+  u.searchParams.delete('premium'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+  alertBox('Payment received — switching Premium on…');
+  for (let i = 0; i < 15 && !online.isPremium(); i++) { await new Promise(r => setTimeout(r, 1500)); await online.refreshProfile().catch(() => {}); }
+  if (online.isPremium()) {
+    const p = online.me.profile;
+    $('#acc').classList.add('on');
+    box().innerHTML = `<h2>Welcome to Premium ★</h2><p class="note">${esc(planName(p.premium_plan))} — ${p.premium_plan === 'trial' ? 'free until' : 'active until'} ${esc(new Date(p.premium_until).toLocaleDateString(LOC()))}.</p>
+      <ul class="perks">${PERKS.map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button id="accClose" class="primary">Let’s play</button></div>`;
+    $('#accClose').onclick = close;
+  } else alertBox('Your payment went through, but Premium hasn’t switched on yet. Reload the page in a minute — if it still isn’t there, write to us from the Terms page.');
 }
 function alertBox(text) {
   $('#acc').classList.add('on');
