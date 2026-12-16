@@ -587,3 +587,4 @@ a.brand{text-decoration:none;color:inherit}
 .rflag.hl,.rflag.pin{display:block;text-align:center}.rflag.hl .rhl{max-width:620px;margin:10px auto 0}.rpick:disabled{opacity:1;cursor:default}.rflag.hl .rq,.rflag.pin .rq{margin:10px 0}
 .plans.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.plans.n2{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:520px){.plans.n3,.plans.n2{grid-template-columns:1fr}}
 #acc .box:has(.plans){width:min(640px,94vw);max-width:640px}
+.legalpage #lp{margin-left:auto}
