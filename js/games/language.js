@@ -63,7 +63,7 @@ const game = {
   result() {
     const n = rounds.length, right = log.filter(r => r.ok).length;
     return { v: total, n: n * 100, frac: total / (n * 100 || 1), headline: `${total} points · ${right}/${n} languages`, title: 'Quiz over',
-      rank: total >= 1500 ? 'Polyglot' : total >= 1000 ? 'Linguist' : total >= 500 ? 'Phrasebook' : 'Tourist', right,
+      rank: total >= 800 ? 'Polyglot' : total >= 600 ? 'Linguist' : total >= 300 ? 'Phrasebook' : 'Tourist', right,
       stats: [[String(total), 'Points'], [`${right}/${n}`, 'Languages'], [String(log.filter(r => r.p >= 80).length), 'Niche picks']] };
   },
 };

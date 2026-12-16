@@ -113,7 +113,14 @@ export function boardKey(mode = G.mode, region = G.region, timer = G.timer) {
   if (!usesTimer(mode)) return mode + '|' + region;
   return [mode, region, timer].join('|');
 }
-export const getBest = (...a) => store.get('best', {})[boardKey(...a)];
+export const getBest = (...a) => fixBest(store.get('best', {})[boardKey(...a)]);
+// Very old saves stored {f: found, n, time}; turn them into {v, n, t}.
+export const fixBest = b => !b || b.v !== undefined ? b : { v: b.f ?? 0, n: b.n, t: Math.round(b.time ?? b.t ?? 0) };
+export function fixBests() {
+  const all = store.get('best', {}); let changed = false;
+  for (const k in all) if (all[k] && all[k].v === undefined) { all[k] = fixBest(all[k]); changed = true; }
+  if (changed) store.set('best', all);
+}
 export function setBest(key, rec) {
   const all = store.get('best', {}), b = all[key];
   const better = !b || rec.v > b.v || (rec.v === b.v && rec.t < b.t);

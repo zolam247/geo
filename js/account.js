@@ -16,7 +16,7 @@ export function premiumBanner(text, cta = 'Go Premium') {
 }
 export function renderAccountButton() {
   const p = $('#premiumBtn');
-  if (p) { p.hidden = !online.available(); p.textContent = online.isPremium() ? '★ Premium' : '★ Go Premium'; p.classList.toggle('on', online.isPremium()); }
+  if (p) { p.hidden = !online.available(); p.innerHTML = online.isPremium() ? '★ Premium' : '★ <span class="plong">Premium · </span>$5/mo'; p.classList.toggle('on', online.isPremium()); }
   const b = $('#accountBtn'); if (!b) return;
   b.hidden = !online.available();
   b.textContent = online.me.profile ? '◉ ' + online.me.profile.username : online.me.user ? 'Choose a username' : 'Sign in';

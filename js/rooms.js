@@ -1,14 +1,26 @@
-// Private rooms and head-to-head flags, over Supabase Realtime.
-// The player who makes the room is the host: it picks the flags and decides who answered first.
-import { G, $, esc, norm, name, flag, shuffle } from './state.js';
+// Private rooms over Supabase Realtime: flags, capitals, reverse capitals or outlines, head to head.
+// The player who makes the room is the host: it keeps the settings, picks the questions and decides who answered first.
+import { G, $, esc, norm, name, flag, shuffle, CONTS } from './state.js';
 import * as online from './online.js';
 import { confetti } from './fx.js';
 
-const ROUNDS = 10, ROUND_SECS = 20;
-let ch = null, code = '', host = false, phase = 'lobby', round = -1, cur = null, scores = {}, order = [], claimed = false, sent = false, hostTimer = 0, tick = 0, roundStart = 0, leaveHome = () => {};
+import { silhouette } from './map.js';
+
+// Room settings: any player can change them in the lobby; the host keeps the official copy and shares it.
+export const RGAMES = {
+  flag: { label: 'Flags', ask: 'Name the country from its flag' },
+  cap: { label: 'Capitals', ask: 'Name the capital' },
+  rcap: { label: 'Reverse capitals', ask: 'Name the country from its capital' },
+  shape: { label: 'Outlines', ask: 'Name the country from its outline' },
+};
+const ROUND_OPTS = [5, 10, 20, 0], SEC_OPTS = [10, 20, 30];
+let cfg = { game: 'flag', region: 'World', rounds: 10, secs: 20 };
+let ch = null, code = '', host = false, phase = 'lobby', round = -1, cur = null, scores = {}, order = [], used = new Set(), claimed = false, sent = false, hostTimer = 0, tick = 0, roundStart = 0, leaveHome = () => {};
 const body = () => $('#roomBody');
 const myId = () => online.me.user.id;
 const say = m => { const e = $('#rmsg'); if (e) e.textContent = m; };
+const roundsText = n => n ? `${n} questions` : 'Endless';
+const cfgHtml = c => [RGAMES[c.game].label, c.region, roundsText(c.rounds), `${c.secs}s each`].map(t => `<span>${esc(t)}</span>`).join(' · ');
 
 function players() {
   const st = ch ? ch.presenceState() : {};
@@ -18,37 +30,73 @@ function players() {
 const nameOf = id => (players().find(p => p.id === id) || {}).name || 'Someone';
 const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
 
+function poolFor(c) {
+  return G.C.filter(x => (c.region === 'World' || x.ct === c.region) &&
+    (c.game === 'flag' ? G.flags && G.flags[x.c2] : c.game === 'shape' ? !x.dot : c.game === 'cap' || c.game === 'rcap' ? !!x.cap : true));
+}
+function setTitle() { const h = $('#room h1'); if (h) h.textContent = `Head-to-head · ${RGAMES[cfg.game].label}`; }
+
 /* ---------- screens ---------- */
+function chips(key, opts, label) {
+  return `<div class="rset"><span>${label}</span><div class="chips">${opts.map(([v, t]) =>
+    `<button class="chip" data-k="${key}" data-v="${v}" aria-pressed="${String(cfg[key]) === String(v)}">${esc(t)}</button>`).join('')}</div></div>`;
+}
 function lobby() {
-  phase = 'lobby';
-  const ps = players();
+  phase = 'lobby'; setTitle();
+  const ps = players(), enough = ps.length >= 2;
   body().innerHTML = `<div class="rgrid"><div class="panel"><h2>Room code</h2><div class="code">${esc(code)}</div>
-      <p class="note">Friends join from the home page with this code. 2 to 8 players.</p><button id="rcopy">Copy code</button></div>
-    <div class="panel"><h2>Players <small>${ps.length}</small></h2><ul class="plist">${ps.map(p => `<li><span></span>${p.host ? '<em>host</em>' : ''}</li>`).join('')}</ul>
-      ${host ? `<button id="rstart" class="cta small" ${ps.length < 2 ? 'disabled' : ''}>${ps.length < 2 ? 'Waiting for a friend…' : 'Start — 10 flags'}</button>` : '<p class="note">Waiting for the host to start…</p>'}</div></div>
-    <p class="note">How it works: everyone sees the same flag. The first to type the right country wins the point. ${ROUND_SECS} seconds per flag.</p><p id="rmsg" class="note"></p>`;
+      <p class="note">Friends join from the Games page with this code. 2 to 8 players.</p><button id="rcopy">Copy code</button>
+      <h2 class="rph">Players <small>${ps.length}</small></h2><ul class="plist">${ps.map(p => `<li><span></span>${p.host ? '<em>host</em>' : ''}</li>`).join('')}</ul></div>
+    <div class="panel"><h2>Game settings</h2><p class="note">Anyone in the room can change these. Play as many games as you like.</p>
+      ${chips('game', Object.entries(RGAMES).map(([k, g]) => [k, g.label]), 'Game')}
+      ${chips('region', ['World', ...CONTS].map(r => [r, r]), 'Region')}
+      ${chips('rounds', ROUND_OPTS.map(n => [n, n ? String(n) : '∞']), 'Questions')}
+      ${chips('secs', SEC_OPTS.map(n => [n, n + 's']), 'Time per question')}
+      <button id="rstart" class="cta small" ${enough ? '' : 'disabled'}>${enough ? 'Start game' : 'Waiting for a friend…'}</button><p class="note rcfg">${cfgHtml(cfg)}</p></div></div>
+    <p class="note">How it works: everyone gets the same question. The first to type the right answer wins the point.</p><p id="rmsg" class="note"></p>`;
   body().querySelectorAll('.plist span').forEach((s, i) => { s.textContent = ps[i].name + (ps[i].id === myId() ? ' (you)' : ''); });
   $('#rcopy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('#rcopy').textContent = 'Copied!'; } catch (e) { $('#rcopy').textContent = code; } };
-  if (host && $('#rstart')) $('#rstart').onclick = hostStart;
+  body().querySelectorAll('.chip[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, v = k === 'rounds' || k === 'secs' ? +b.dataset.v : b.dataset.v;
+    const next = { ...cfg, [k]: v };
+    if (host) applyCfg(next); else ch.send({ type: 'broadcast', event: 'cfgReq', payload: { cfg: next } });
+  });
+  $('#rstart').onclick = () => { if (host) hostStart(); else { ch.send({ type: 'broadcast', event: 'startReq', payload: {} }); say('Starting…'); } };
+}
+function applyCfg(next) {
+  if (!RGAMES[next.game] || !(next.region === 'World' || CONTS.includes(next.region)) || !ROUND_OPTS.includes(next.rounds) || !SEC_OPTS.includes(next.secs)) return;
+  if (!poolFor(next).length) return;
+  cfg = next; ch.send({ type: 'broadcast', event: 'cfg', payload: { cfg } });
 }
 function board() {
   const ps = players();
   return `<div class="rscores">${ps.map(p => `<div class="${p.id === myId() ? 'me' : ''}"><span></span><b>${scores[p.id] || 0}</b></div>`).join('')}</div>`;
 }
 function fillBoardNames() { const ps = players(); body().querySelectorAll('.rscores span').forEach((s, i) => { if (ps[i]) s.textContent = ps[i].name; }); }
+function question(c) {
+  if (cfg.game === 'flag') { const f = flag(c); return f ? `<img src="${f}" alt="Flag to name">` : '<p>(flag loading)</p>'; }
+  if (cfg.game === 'cap') return `<p class="rq">What is the capital of <em>${esc(name(c))}</em>?</p>`;
+  if (cfg.game === 'rcap') return `<p class="rq">Which country has the capital <em>${esc(c.cap)}</em>?</p>`;
+  return `<div class="shapebox">${silhouette(c, 320, 220, 'sil huge') || '<div class="sil huge wait">Loading shape…</div>'}</div>`;
+}
+const answerText = c => cfg.game === 'cap' ? `${c.cap} (${name(c)})` : name(c);
+function isRight(v) { v = norm(v); return cfg.game === 'cap' ? cur.ca.some(x => norm(x) === v) : G.lookup[v] === cur; }
 function playView(c) {
-  phase = 'play';
-  const f = flag(c);
-  body().innerHTML = `${board()}<div class="rflag"><small>Flag ${round + 1} of ${ROUNDS} · <span id="rclock">${ROUND_SECS}</span>s</small>${f ? `<img src="${f}" alt="Flag to name">` : '<p>(flag loading)</p>'}</div>
-    <input id="rq" placeholder="Type the country…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer"><p id="rmsg" class="note" role="status"></p>`;
+  phase = 'play'; setTitle();
+  const label = cfg.rounds ? `Question ${round + 1} of ${cfg.rounds}` : `Question ${round + 1}`;
+  body().innerHTML = `${board()}<div class="rflag"><small>${label} · <span id="rclock">${cfg.secs}</span>s</small>${question(c)}</div>
+    <input id="rq" placeholder="${cfg.game === 'cap' ? 'Type the capital…' : 'Type the country…'}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer"><p id="rmsg" class="note" role="status"></p>
+    ${host && !cfg.rounds ? '<div class="row"><button id="rstop" class="ghost">End game</button></div>' : ''}`;
   fillBoardNames();
+  if (cfg.game === 'shape' && body().querySelector('.wait')) { const want = c, wait = setInterval(() => { const box = body().querySelector('.shapebox'); if (!box || cur !== want) return clearInterval(wait); const svg = silhouette(c, 320, 220, 'sil huge'); if (svg) { box.innerHTML = svg; clearInterval(wait); } }, 300); }
+  if ($('#rstop')) $('#rstop').onclick = () => { clearTimeout(hostTimer); ch.send({ type: 'broadcast', event: 'end', payload: { scores } }); };
   const q = $('#rq'); q.focus();
   q.oninput = () => {
     if (sent || claimed) return;
-    if (G.lookup[norm(q.value)] === cur) { sent = true; q.disabled = true; say('Answer sent…'); ch.send({ type: 'broadcast', event: 'claim', payload: { i: round, uid: myId() } }); }
+    if (isRight(q.value)) { sent = true; q.disabled = true; say('Answer sent…'); ch.send({ type: 'broadcast', event: 'claim', payload: { i: round, uid: myId() } }); }
   };
   clearInterval(tick); roundStart = Date.now();
-  tick = setInterval(() => { const e = $('#rclock'); if (e) e.textContent = Math.max(0, ROUND_SECS - Math.floor((Date.now() - roundStart) / 1000)); }, 250);
+  tick = setInterval(() => { const e = $('#rclock'); if (e) e.textContent = Math.max(0, cfg.secs - Math.floor((Date.now() - roundStart) / 1000)); }, 250);
 }
 function endView(final) {
   phase = 'end'; clearInterval(tick);
@@ -56,55 +104,63 @@ function endView(final) {
   const top = ps[0]?.s ?? 0, winners = ps.filter(p => p.s === top);
   const iWon = winners.length === 1 && winners[0].id === myId();
   body().innerHTML = `<div class="panel rend"><h2>${winners.length > 1 ? 'It’s a draw!' : iWon ? 'You win!' : 'Game over'}</h2>
+    <p class="note">${cfgHtml(cfg)}</p>
     <ol class="board">${ps.map((p, i) => `<li class="${p.id === myId() ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="who"></span><b>${p.s}</b><small>points</small></li>`).join('')}</ol>
-    <div class="row">${host ? '<button id="ragain" class="primary">Play again</button>' : '<p class="note">The host can start another game.</p>'}</div></div>`;
+    <div class="row"><button id="ragain" class="primary">Rematch</button><button id="rlobby">Change game</button></div></div>`;
   body().querySelectorAll('.who').forEach((s, i) => { s.textContent = ps[i].name + (ps[i].id === myId() ? ' (you)' : ''); });
   if (iWon) confetti(180);
   if (ps.length >= 2) online.recordH2H(iWon).catch(() => {});
-  if (host) $('#ragain').onclick = () => { scores = {}; lobby(); ch.send({ type: 'broadcast', event: 'lobby', payload: {} }); };
+  $('#ragain').onclick = () => { if (host) hostStart(); else ch.send({ type: 'broadcast', event: 'startReq', payload: {} }); };
+  $('#rlobby').onclick = () => { if (host) { scores = {}; ch.send({ type: 'broadcast', event: 'lobby', payload: {} }); } else ch.send({ type: 'broadcast', event: 'lobbyReq', payload: {} }); };
 }
 
 /* ---------- host ---------- */
 function hostStart() {
-  scores = {}; round = -1;
-  order = shuffle(G.C.filter(c => G.flags && G.flags[c.c2])).slice(0, ROUNDS).map(c => c.id);
+  if (players().length < 2) return;
+  scores = {}; round = -1; used = new Set();
+  const pool = poolFor(cfg);
+  order = shuffle(pool).slice(0, cfg.rounds || pool.length).map(c => c.id);
   hostNext();
 }
 function hostNext() {
   clearTimeout(hostTimer); round++;
-  if (round >= ROUNDS) { ch.send({ type: 'broadcast', event: 'end', payload: { scores } }); return; }
+  if (cfg.rounds && round >= cfg.rounds) { ch.send({ type: 'broadcast', event: 'end', payload: { scores } }); return; }
+  if (!cfg.rounds && round % order.length === 0 && round) order = shuffle(poolFor(cfg)).map(c => c.id); // endless: reshuffle when every country was asked
+  const cid = order[round % order.length];
   claimed = false;
-  ch.send({ type: 'broadcast', event: 'round', payload: { i: round, cid: order[round], scores } });
-  hostTimer = setTimeout(() => { if (!claimed) { claimed = true; ch.send({ type: 'broadcast', event: 'reveal', payload: { i: round, cid: order[round] } }); hostTimer = setTimeout(hostNext, 2500); } }, ROUND_SECS * 1000);
+  ch.send({ type: 'broadcast', event: 'round', payload: { i: round, cid, scores, cfg } });
+  hostTimer = setTimeout(() => { if (!claimed) { claimed = true; ch.send({ type: 'broadcast', event: 'reveal', payload: { i: round, cid } }); hostTimer = setTimeout(hostNext, 2500); } }, cfg.secs * 1000);
 }
 function hostClaim({ i, uid }) {
   if (!host || i !== round || claimed) return;
   claimed = true; clearTimeout(hostTimer);
   scores[uid] = (scores[uid] || 0) + 1;
-  ch.send({ type: 'broadcast', event: 'point', payload: { i, uid, cid: order[i], scores } });
+  const cid = order[i % order.length];
+  ch.send({ type: 'broadcast', event: 'point', payload: { i, uid, cid, scores } });
   hostTimer = setTimeout(hostNext, 2500);
 }
 
 /* ---------- everyone ---------- */
-function onRound({ i, cid, scores: s }) { round = i; cur = G.byId[cid]; scores = s || {}; claimed = false; sent = false; playView(cur); }
+function onRound({ i, cid, scores: s, cfg: c }) { if (c) cfg = c; round = i; cur = G.byId[cid]; scores = s || {}; claimed = false; sent = false; playView(cur); }
 function onPoint({ i, uid, cid, scores: s }) {
   if (i !== round) return; claimed = true; scores = s; clearInterval(tick);
   const c = G.byId[cid], q = $('#rq'); if (q) q.disabled = true;
   body().querySelector('.rscores').outerHTML = board(); fillBoardNames();
-  say(uid === myId() ? `✓ You got it — ${name(c)}!` : `${nameOf(uid)} got it first: ${name(c)}.`);
+  say(uid === myId() ? `✓ You got it — ${answerText(c)}!` : `${nameOf(uid)} got it first: ${answerText(c)}.`);
 }
 function onReveal({ i, cid }) {
   if (i !== round) return; claimed = true; clearInterval(tick);
-  const q = $('#rq'); if (q) q.disabled = true; say(`Time’s up — it was ${name(G.byId[cid])}.`);
+  const q = $('#rq'); if (q) q.disabled = true; say(`Time’s up — it was ${answerText(G.byId[cid])}.`);
 }
 
 async function join(c, asHost) {
   await leave();
-  code = c; host = asHost; phase = 'lobby'; scores = {};
+  code = c; host = asHost; phase = 'lobby'; scores = {}; if (asHost) cfg = { game: 'flag', region: 'World', rounds: 10, secs: 20 };
   $('#roomCode').textContent = code;
   body().innerHTML = '<p class="note">Connecting…</p>';
   ch = online.sb.channel('room-' + code, { config: { presence: { key: myId() }, broadcast: { self: true } } });
   ch.on('presence', { event: 'sync' }, () => {
+    if (host) ch.send({ type: 'broadcast', event: 'cfg', payload: { cfg } }); // newcomers get the current settings
     if (phase === 'lobby') lobby(); else if (phase === 'play') { const r = body().querySelector('.rscores'); if (r) { r.outerHTML = board(); fillBoardNames(); } }
     if (!host && phase !== 'lobby' && !players().some(p => p.host)) { phase = 'end'; clearInterval(tick); body().innerHTML = '<div class="panel"><h2>The host left</h2><p class="note">This room has closed. Make a new one from the home page.</p></div>'; }
   });
@@ -114,6 +170,10 @@ async function join(c, asHost) {
   ch.on('broadcast', { event: 'reveal' }, ({ payload }) => onReveal(payload));
   ch.on('broadcast', { event: 'end' }, ({ payload }) => endView(payload.scores || {}));
   ch.on('broadcast', { event: 'lobby' }, () => { scores = {}; lobby(); });
+  ch.on('broadcast', { event: 'cfg' }, ({ payload }) => { if (payload?.cfg) { cfg = payload.cfg; if (phase === 'lobby') lobby(); else setTitle(); } });
+  ch.on('broadcast', { event: 'cfgReq' }, ({ payload }) => { if (host && phase !== 'play' && payload?.cfg) applyCfg(payload.cfg); });
+  ch.on('broadcast', { event: 'startReq' }, () => { if (host && phase !== 'play') hostStart(); });
+  ch.on('broadcast', { event: 'lobbyReq' }, () => { if (host && phase === 'end') { scores = {}; ch.send({ type: 'broadcast', event: 'lobby', payload: {} }); } });
   ch.subscribe(async status => {
     if (status === 'SUBSCRIBED') {
       if (!asHost && phase === 'lobby') {

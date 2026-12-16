@@ -65,7 +65,8 @@ function card(m) {
   let extra = b ? `Best: <em>${esc(scoreText(m, b))}</em>${b.t && m !== 'hl' && m !== 'daily' ? ' · ' + fmt(b.t) : ''}` : 'No record yet';
   if (m === 'explore') extra = 'Just for learning';
   if (ONCE_A_DAY.has(m)) extra = (playedToday(m) ? 'Played today ✓ · ' : 'Once a day · ') + extra;
-  return `<button class="mode" data-mode="${m}" aria-pressed="${G.mode === m}"><svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
+  const d = ONCE_A_DAY.has(m);
+  return `<button class="mode${d ? ' daily' : ''}" data-mode="${m}" aria-pressed="${G.mode === m}">${d ? '<i class="dtag">Daily</i>' : ''}<svg viewBox="0 0 40 40" aria-hidden="true">${I[m]}</svg>
     <b>${esc(title)}</b><span>${esc(desc)}</span><small>${extra}</small>${ONCE_A_DAY.has(m) && playedToday(m) && pitchPremium() ? '<small class="ptag">★ Replay with Premium</small>' : ''}</button>`;
 }
 
@@ -158,8 +159,8 @@ export async function renderOnline(handlers) {
   wrap.hidden = !online.available();
   if (wrap.hidden) return;
   const signed = !!online.me.profile;
-  $('#mp').innerHTML = `<h2>Play with friends <small>Head-to-head flags</small></h2>
-    <p class="note">Make a private room, share its code, and race your friends to name 10 flags. First right answer wins each point.</p>
+  $('#mp').innerHTML = `<h2>Play with friends <small>Head-to-head</small></h2>
+    <p class="note">Make a private room, share its code and race your friends at flags, capitals or outlines. Pick the game and settings together — rematch as often as you like.</p>
     ${signed ? `<div class="row left"><button id="mkRoom" class="primary">Create a room</button></div>
       <form id="joinForm" class="form inline"><input name="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" required><button type="submit">Join</button></form>`
       : '<div class="row left"><button id="mpSign" class="primary">Sign in to play</button></div>'}`;
@@ -198,7 +199,11 @@ function renderGames() {
   const inCat = CATS.find(([k]) => k === cat)[2];
   const q = ($('#gsearch').value || '').trim().toLowerCase();
   const shown = all.filter(m => (!inCat || inCat.includes(m)) && (!q || (INFO[m][0] + ' ' + INFO[m][1]).toLowerCase().includes(q)));
-  $('#games').innerHTML = shown.map(card).join('');
+  const daily = shown.filter(m => ONCE_A_DAY.has(m)), free = shown.filter(m => !ONCE_A_DAY.has(m));
+  const head = (t, sub) => `<h3 class="ghead">${t} <small>${sub}</small></h3>`;
+  $('#games').innerHTML = daily.length && free.length
+    ? head('Unlimited games', 'Play as often as you like.') + free.map(card).join('') + head('Daily games', 'Once a day — a new puzzle for everyone each day.') + daily.map(card).join('')
+    : shown.map(card).join('');
   const done = [...ONCE_A_DAY].filter(playedToday).length, total = ONCE_A_DAY.size;
   $('#dailyPitch').innerHTML = cat === 'daily' && pitchPremium()
     ? premiumBanner(done >= total ? `You’ve played all ${total} daily games today. Keep going — replay any of them as often as you like for ${PREMIUM_PRICE}.`

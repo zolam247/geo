@@ -1,7 +1,7 @@
 // Accounts and shared data on the public site, through Supabase.
 // On claude.ai the page cannot reach Supabase, so everything here stays switched off there.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { store } from './state.js';
+import { store, fixBest } from './state.js';
 
 export let sb = null;          // the Supabase client, or null when online features are off
 export const me = { user: null, profile: null };
@@ -167,6 +167,7 @@ async function syncDown() {
   if (!me.profile) return;
   const { data } = await sb.from('user_data').select('data').eq('user_id', me.user.id).maybeSingle();
   const merged = merge(localData(), data?.data || {});
+  for (const b in merged.best || {}) merged.best[b] = fixBest(merged.best[b]);
   for (const k of SYNC) if (merged[k] !== undefined) store.set(k, merged[k]);
   await pushNow();
 }

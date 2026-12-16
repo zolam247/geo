@@ -1,5 +1,5 @@
 // Boot: load data, wire the home menu, the games, accounts and rooms, and switch between screens.
-import { G, $, norm, loadSettings } from './state.js';
+import { G, $, norm, loadSettings, fixBests } from './state.js';
 import { initHome, renderHome, renderOnline, showView, homeView, setRecordsOpener } from './home.js';
 import { renderRecords, initRecords } from './records.js';
 import { initI18n } from './i18n.js';
@@ -24,23 +24,21 @@ function show(screen) {
   scrollTo(0, 0);
 }
 const onlineHandlers = {
-  create: () => createRoom(() => { stopSpin(); show('room'); }),
-  join: code => joinRoom(code, () => { stopSpin(); show('room'); }),
+  create: () => createRoom(() => { stopSpin(); show('room'); startMap(); }),
+  join: code => joinRoom(code, () => { stopSpin(); show('room'); startMap(); }),
 };
 function refreshHome() { renderHome(); renderOnline(onlineHandlers); }
 function goHome() { pauseIfRunning(); show('home'); if (homeView() === 'landing') showView('games'); refreshHome(); startSpin(); }
 function toHomeScreen() { if ($('#home').hidden) { pauseIfRunning(); show('home'); refreshHome(); startSpin(); } }
-function play() {
-  stopSpin(); show('game'); newGame();
-  if (!mapStarted) {
-    mapStarted = true;
-    initMap(onPick).then(() => { if (G.impl?.focus) G.impl.focus(); })
+function startMap() {
+  if (mapStarted) return; mapStarted = true;
+  initMap(onPick).then(() => { if (G.impl?.focus) G.impl.focus(); })
       .catch(() => { const l = $('#load'); if (l) l.textContent = 'Map could not load — the list still works.'; });
-  }
 }
+function play() { stopSpin(); show('game'); newGame(); startMap(); }
 
 async function boot() {
-  loadSettings();
+  loadSettings(); fixBests();
   initI18n();
   const C = await (await fetch('data/countries.json')).json();
   G.C = C;

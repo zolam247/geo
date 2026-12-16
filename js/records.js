@@ -46,7 +46,7 @@ function card(mode, rows) {
   const rec = RECORD[mode], top = rows.slice(0, 50);
   const fmtRow = r => rec.complete && r.done ? `${fmt(r.t)}` : scoreText(mode, r);
   return `<section class="panel rcard"><h2><span>${esc(INFO[mode][0])}</span><small>${esc(rec.label)} · top ${Math.min(50, rows.length) || 50}</small></h2>
-    ${top.length ? `<ol class="board top50">${top.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="pos">${i === 0 ? '①' : i === 1 ? '②' : i === 2 ? '③' : i + 1}</span><span class="who" data-name="${esc(r.name)}${r.me ? ' (you)' : ''}"></span><b>${esc(fmtRow(r))}</b><small>${rec.complete && r.done ? 'all ' + r.n : r.t ? fmt(r.t) : ''}</small></li>`).join('')}</ol>`
+    ${top.length ? `<ol class="board top50">${top.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="pos${i < 3 ? ' m' + (i + 1) : ''}">${i + 1}</span><span class="who" data-name="${esc(r.name)}${r.me ? ' (you)' : ''}"></span><b>${esc(fmtRow(r))}</b><small>${rec.complete && r.done ? 'all ' + r.n : r.t ? fmt(r.t) : ''}</small></li>`).join('')}</ol>`
       : '<p class="note">No records yet — be the first.</p>'}
     <button class="ghost small" data-play="${mode}">Play ${esc(INFO[mode][0])} →</button></section>`;
 }
