@@ -6,6 +6,7 @@ import { dailyStreak } from './state.js';
 import { INFO, scoreText } from './home.js';
 import * as online from './online.js';
 import { openAccount, pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
+import { detailedStats } from './stats.js';
 
 const el = () => $('#profileBody');
 const hours = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.round(s / 60)} min`;
@@ -30,12 +31,13 @@ function view({ nameText, home, joined, xp, games, playtime, found, foundIds, ac
       <p class="note">${p.xp.toLocaleString(LOC())} XP · ${p.span - p.into} XP to level ${p.level + 1}${joined ? ` · playing since ${esc(joined)}` : ''}</p></div>
     <div class="pact">${isMe ? (online.available() ? (online.me.profile ? '<button id="editProfile">Edit account</button>' : '<button id="signToSave" class="primary">Sign in to save it to an account</button>') : '') : ''}</div>
   </section>
-  ${isMe && pitchPremium() ? premiumBanner(`Get unlimited replays of every daily game and a ★ Premium badge on your profile — ${PREMIUM_PRICE}, cancel any time.`) : ''}
+  ${isMe && pitchPremium() ? premiumBanner(`Unlimited daily games, the daily archive, detailed stats and a ★ Premium badge — 7 days free, then from ${PREMIUM_PRICE}.`) : ''}
   <section class="pstats">${[[games, 'games played'], [hours(playtime), 'time played'], [`${found} / ${G.C.length}`, 'countries found'], [`${achIds.length} / ${ACHIEVEMENTS.length}`, 'achievements'], ...(streak != null ? [[streak + ' ✦', 'daily streak']] : [])].map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</section>
   <div class="pgrid">
     <section class="panel"><h2>Best scores</h2>${bests.length ? `<ol class="board">${bests.map(b => `<li><span class="pos">${esc(INFO[modeOf(b.k)] ? '★' : '·')}</span><span>${esc(boardLabel(b.k))}</span><b>${esc(scoreText(modeOf(b.k), b))}</b><small>${b.t ? fmt(b.t) : ''}</small></li>`).join('')}</ol>` : '<p class="note">No scores yet — play a game!</p>'}</section>
     <section class="panel"><h2>Countries found</h2>${byCont ? `<div class="bars">${byCont.map(([ct, n, a]) => `<div class="barr"><span>${esc(ct)}</span><i><s style="width:${100 * n / a}%"></s></i><em>${n}/${a}</em></div>`).join('')}</div><p class="note">Every country you’ve named or found in any game.</p>` : `<p class="big1">${found}<small> / ${G.C.length}</small></p>`}</section>
   </div>
+  ${isMe && (online.isPremium() || pitchPremium()) ? detailedStats(online.isPremium()) : ''}
   <section class="panel"><h2>Achievements <small>${achIds.length} / ${ACHIEVEMENTS.length}</small></h2><div class="badges">${ACHIEVEMENTS.map(a => `<div class="badge ${achIds.includes(a.id) ? 'on' : ''}"><i>${a.icon}</i><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`).join('')}</div></section>`;
   el().querySelector('.pmain h2').textContent = nameText;
   $('#editProfile') && ($('#editProfile').onclick = () => openAccount());

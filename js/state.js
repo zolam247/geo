@@ -33,12 +33,21 @@ export const norm = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/&/g, ' and ').replace(/\bst\.?\s/g, 'saint ')
   .replace(/^(the|le|la|les|l'|el)\s*/, '').replace(/[^\p{L}\p{N}]/gu, '');
 export const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-export const num = n => n == null ? '—' : n >= 1e9 ? (n / 1e9).toFixed(2) + ' billion' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' million' : Math.round(n).toLocaleString(G.lang === 'fr' ? 'fr-CA' : 'en');
+// Decimals in the reader's language (1.5 / 1,5)
+export const dec = (x, d = 1) => (+x || 0).toLocaleString(G.lang === 'fr' ? 'fr-CA' : 'en', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const num = n => {
+  if (n == null) return '—';
+  const fr = G.lang === 'fr';
+  if (n >= 1e9) { const v = n / 1e9; return dec(v, 2) + (fr ? (v >= 2 ? ' milliards' : ' milliard') : ' billion'); }
+  if (n >= 1e6) { const v = n / 1e6; return dec(v, 1) + (fr ? (v >= 2 ? ' millions' : ' million') : ' million'); }
+  return Math.round(n).toLocaleString(fr ? 'fr-CA' : 'en');
+};
 export const shuffle = (a, rnd = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const pick = (a, rnd = Math.random) => a[rnd() * a.length | 0];
 export const inPool = id => G.pool.some(c => c.id === id);
 export const name = c => G.lang === 'fr' ? (c.fr || c.n) : c.n;
 export const LOC = () => G.lang === 'fr' ? 'fr-CA' : 'en';
+export const ARCHIVE_DAYS = 30; // Premium: how far back the daily archive goes
 export const firstLetter = c => norm(name(c))[0];
 export const lastLetter = c => { const k = norm(name(c)); return k[k.length - 1]; };
 
@@ -63,9 +72,10 @@ export function bearing(a, b) {
 export const ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 export const arrow = deg => ARROWS[Math.round(deg / 45) % 8];
 
+// One small SVG file per flag: the browser loads (and caches) only the flags it actually shows.
 export function flag(c) {
   if (!G.flags || !G.flags[c.c2]) return '';
-  return G.flagUrl[c.c2] || (G.flagUrl[c.c2] = URL.createObjectURL(new Blob([G.flags[c.c2]], { type: 'image/svg+xml' })));
+  return 'data/flags/' + c.c2 + '.svg';
 }
 
 export const store = {
@@ -90,6 +100,7 @@ export function saveSettings() {
 }
 // Switch game: settings changed in one game don't carry over to another.
 export function selectMode(m) {
+  G.day = null; // back to today's puzzle
   const per = store.get('settings', {}).per || {}, s = per[m] || {};
   G.mode = m;
   G.region = s.region === 'World' || CONTS.includes(s.region) ? s.region : 'World';

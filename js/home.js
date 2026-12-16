@@ -1,5 +1,5 @@
 // Home menu: game cards, region / timer chips, leaderboard, history and achievements.
-import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer, LOC, name } from './state.js';
+import { G, $, CONTS, CLASSIC, EXTRA, TIMERS, esc, fmt, getBest, getResult, saveSettings, boardKey, history, usesRegion, usesTimer, LOC, name, dec } from './state.js';
 import { showResult } from './globe.js';
 import { ONCE_A_DAY, playedToday, selectMode } from './state.js';
 import { pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
@@ -74,7 +74,7 @@ function renderHistory() {
   if (!h.length) { el.innerHTML = `<h2>Your history <small>${esc(INFO[G.mode][0])}</small></h2><p class="note">Finish a game here and your scores will show up as a chart.</p>`; return; }
   const max = Math.max(...last.map(r => r.n || r.v), 1), best = Math.max(...h.map(r => r.v)), avg = h.reduce((s, r) => s + r.v, 0) / h.length;
   el.innerHTML = `<h2>Your history <small>${esc(INFO[G.mode][0])}</small></h2>
-    <div class="hstats"><div><b>${h.length}</b><span>Games</span></div><div><b>${esc(scoreText(G.mode, { v: best, n: last[last.length - 1].n }))}</b><span>Best</span></div><div><b>${G.mode === 'daily' ? '—' : avg.toFixed(1)}</b><span>Average</span></div></div>
+    <div class="hstats"><div><b>${h.length}</b><span>Games</span></div><div><b>${esc(scoreText(G.mode, { v: best, n: last[last.length - 1].n }))}</b><span>Best</span></div><div><b>${G.mode === 'daily' ? '—' : dec(avg)}</b><span>Average</span></div></div>
     <div class="hbars" role="img" aria-label="Scores of your last ${last.length} games">${last.map(r => {
       const d = new Date(r.d);
       return `<div title="${esc(d.toLocaleDateString(LOC(), { month: 'short', day: 'numeric' }) + ': ' + scoreText(G.mode, r))}"><i style="height:${Math.max(3, 100 * r.v / max)}%"></i></div>`;
@@ -163,7 +163,7 @@ export async function renderOnline(handlers) {
   if (wrap.hidden) return;
   const signed = !!online.me.profile;
   $('#mp').innerHTML = `<h2>Play with friends <small>Head-to-head</small></h2>
-    <p class="note">Make a private room, share its code and race your friends at flags, capitals or outlines. Pick the game and settings together — rematch as often as you like.</p>
+    <p class="note">Make a private room, share its code and race your friends at flags, capitals, outlines, Pin it or Higher or lower. Pick the game and settings together — rematch as often as you like.</p>
     ${signed ? `<div class="row left"><button id="mkRoom" class="primary">Create a room</button></div>
       <form id="joinForm" class="form inline"><input name="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" required><button type="submit">Join</button></form>`
       : '<div class="row left"><button id="mpSign" class="primary">Sign in to play</button></div>'}`;
@@ -191,8 +191,7 @@ const CATS = [
   ['map', 'Map', ['type', 'click', 'explore', 'locate', 'borders', 'road']],
   ['flags', 'Flags and capitals', ['flag', 'cap', 'rcap', 'language']],
   ['daily', 'Daily', [...ONCE_A_DAY]],
-  ['puzzles', 'Puzzles', ['shapes', 'draw', 'hl', 'popguess', 'chain']],
-  ['speed', 'Speed', ['speed']],
+  ['puzzles', 'Puzzles and speed', ['shapes', 'draw', 'hl', 'popguess', 'chain', 'speed']],
 ];
 let cat = store.get('homeCat', 'all');
 function renderGames() {

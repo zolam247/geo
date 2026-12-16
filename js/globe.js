@@ -7,6 +7,7 @@ let found = new Set(), missed = new Set();
 const FACE = { Africa: [-18, -2], Asia: [-90, -32], Europe: [-15, -50], 'North America': [95, -40], 'South America': [60, 18], Oceania: [-150, 18] };
 
 // Colour the globe with a saved result and turn it toward the region.
+export const landFeatures = () => land || [];
 export function showResult(r, region) {
   found = new Set(r ? r.found : []); missed = new Set(r ? r.missed : []);
   target = FACE[region] || null;

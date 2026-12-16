@@ -1,6 +1,6 @@
 // Speed run: answer as many questions as you can before the clock runs out.
 // The player picks the question types (flags, capitals, reverse capitals, outlines) and the time.
-import { G, $, esc, name, flag, shuffle, norm, store } from '../state.js';
+import { G, $, esc, name, flag, shuffle, norm, store, dec } from '../state.js';
 import { ctxRef } from './ctx.js';
 
 const ctx = () => ctxRef.ctx;
@@ -67,7 +67,7 @@ const game = {
     const per = right / (secs() / 60), label = types().map(t => TYPES.find(([k]) => k === t)[1].toLowerCase()).join(', ');
     return { v: right, n: 0, frac: Math.min(1, per / 30), headline: `${right} correct in ${secs() >= 60 ? secs() / 60 + ' min' : secs() + ' s'} (${label})`, title: 'Time’s up!',
       rank: per >= 30 ? 'Lightning' : per >= 20 ? 'Speed demon' : per >= 10 ? 'Quick thinker' : 'Warming up',
-      stats: [[String(right), 'Correct'], [String(skipped), 'Skipped'], [per.toFixed(1), 'Per minute']], listTitle: `Skipped (${skipped})`, list: log.filter(r => !r.ok).map(r => r.t) };
+      stats: [[String(right), 'Correct'], [String(skipped), 'Skipped'], [dec(per), 'Per minute']], listTitle: `Skipped (${skipped})`, list: log.filter(r => !r.ok).map(r => r.t) };
   },
 };
 export default game;

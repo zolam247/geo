@@ -1,6 +1,6 @@
 // The five list games: type every country, click on the map, capitals,
 // reverse capitals and flags. They share a continent list and a question queue.
-import { G, $, CONTS, esc, name, flag, shuffle, inPool, norm } from '../state.js';
+import { G, $, CONTS, esc, name, flag, shuffle, inPool, norm, dec } from '../state.js';
 
 const conts = () => CONTS.filter(ct => G.pool.some(c => c.ct === ct));
 
@@ -90,7 +90,7 @@ function make(mode, o) {
       const n = G.pool.length, f = G.found.size, missed = G.pool.filter(c => !G.found.has(c.id)).map(name).sort();
       const titles = { timeup: 'Time’s up!', gaveup: 'You gave up.', done: 'All done!' };
       return { v: f, n, frac: f / n, headline: `${f}/${n}`, title: titles[why] || 'Game over',
-        stats: [[`${f}/${n}`, 'Score'], [fmtTime(), 'Time'], [(G.elapsed > 0 ? f / (G.elapsed / 60) : 0).toFixed(1), 'Per minute'], [String(G.bestStreak), 'Longest streak']],
+        stats: [[`${f}/${n}`, 'Score'], [fmtTime(), 'Time'], [dec(G.elapsed > 0 ? f / (G.elapsed / 60) : 0), 'Per minute'], [String(G.bestStreak), 'Longest streak']],
         html: summaryBars(), listTitle: `Missed (${missed.length})`, list: missed, missedCount: missed.length };
     },
   };

@@ -20,7 +20,9 @@ import draw from './games/draw.js';
 import { blip, soundOn, setSound } from './sound.js';
 import { awardXP } from './progress.js';
 import { syncUp, isPremium, recordPlay } from './online.js';
-import { ONCE_A_DAY, playedToday, markPlayed, untilTomorrow, seeded, today, history } from './state.js';
+import { trackCountry } from './stats.js';
+import { tr } from './i18n.js';
+import { ONCE_A_DAY, playedToday, markPlayed, untilTomorrow, seeded, today, history, LOC, ARCHIVE_DAYS, dec } from './state.js';
 import { openPremium, pitchPremium, premiumBanner, PREMIUM_PRICE } from './account.js';
 import { ctxRef } from './games/ctx.js';
 
@@ -51,14 +53,24 @@ function drawOptions() {
   let html = '';
   if (usesRegion(G.mode)) html += `<label class="tsel">Region <select id="gregion">${['World', ...CONTS].map(r => `<option value="${r}" ${r === G.region ? 'selected' : ''}>${r === 'World' ? 'Whole world' : r}</option>`).join('')}</select></label>`;
   if (impl.time) html += `<label class="tsel">${esc(impl.time.label || 'Time')} <select id="gtime">${impl.time.options.map(([v, l]) => `<option value="${v}" ${String(v) === String(impl.time.get()) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  if (ONCE_A_DAY.has(G.mode) && !impl.isLock) { // the daily archive: Premium players can pick any of the last 30 days, or a random puzzle
+    const prem = isPremium(), days = [];
+    for (let i = 1; i <= ARCHIVE_DAYS; i++) { const d = new Date(); d.setDate(d.getDate() - i); days.push(today(d)); }
+    const lbl = d => new Date(d + 'T12:00').toLocaleDateString(LOC(), { weekday: 'short', month: 'short', day: 'numeric' });
+    html += `<label class="tsel">Puzzle <select id="gday">${prem
+      ? `<option value="">Today</option><option value="random" ${G.day === 'random' ? 'selected' : ''}>Random puzzle</option>${days.map(d => `<option value="${d}" ${G.day === d ? 'selected' : ''}>${esc(lbl(d))}</option>`).join('')}`
+      : `<option value="">Today</option><option value="premium">★ Past days — Premium</option>`}</select></label>`;
+  }
   if (impl.options) html += impl.options();
   el.innerHTML = html;
+  if ($('#gday')) $('#gday').onchange = e => { const v = e.target.value; if (v === 'premium') { e.target.value = ''; openPremium(); return; } G.day = v || null; newGame(); };
   if ($('#gregion')) $('#gregion').onchange = e => { G.region = e.target.value; saveSettings(); newGame(); };
   if ($('#gtime')) $('#gtime').onchange = e => { impl.time.set(e.target.value); newGame(); };
   impl.wireOptions?.(el, newGame);
 }
 function prompt(html, cls = '') { const p = $('#prompt'); p.className = cls + (html ? ' on' : ''); p.innerHTML = html || ''; }
 function hit(c, { streak = true } = {}) {
+  if (!G.found.has(c.id)) trackCountry(c.id, true);
   G.found.add(c.id);
   if (streak) {
     const s = now();
@@ -69,7 +81,7 @@ function hit(c, { streak = true } = {}) {
   document.getElementById('cell-' + c.id)?.classList.add('pop');
   good(); stats(); saveResult();
 }
-function miss(c) { G.missed.add(c.id); G.streak = 0; G.impl.drawCell?.(c); map.paint(); stats(); saveResult(); }
+function miss(c) { trackCountry(c.id, false); G.missed.add(c.id); G.streak = 0; G.impl.drawCell?.(c); map.paint(); stats(); saveResult(); }
 export const ctx = { now, say, shake, good, prompt, hit, miss, list, showMap: on => showMap(on), waitNext, begin: () => startWhenReady(G.impl), stats: () => stats(), finish: why => finish(why), map, setButtons: () => setButtons() };
 ctxRef.ctx = ctx;
 
@@ -82,7 +94,7 @@ function stats() {
   const s = now(), impl = G.impl;
   $('#score').innerHTML = impl.score ? impl.score() : `<b>${G.found.size}</b> / ${G.pool.length}`;
   $('#rateBox').hidden = !impl.rate; $('#streakBox').hidden = impl.streak === false;
-  $('#rate').textContent = s > 5 ? (G.found.size / (s / 60)).toFixed(1) : '0';
+  $('#rate').textContent = s > 5 ? dec(G.found.size / (s / 60)) : '0';
   $('#streak').textContent = G.streak;
   const b = $('#clock b'), limit = impl.limit ? impl.limit() : 0;
   if (impl.clock) { const c = impl.clock(s); b.textContent = c.text; b.classList.toggle('low', !!c.low); }
@@ -120,7 +132,7 @@ const locked = {
       <p class="note">It’s a once-a-day game, the same puzzle for everyone. A new one unlocks in ${untilTomorrow()}.</p>
       ${last ? `<p class="lockres">Today: <b>${esc(String(last.v))}${last.n ? ' / ' + last.n : ''}</b></p>` : ''}
       <div class="row left"><button id="goPremium" class="gold">★ Play again now with Premium</button></div>
-      <ul class="perks"><li>Replay all ${ONCE_A_DAY.size} daily games, unlimited</li><li>Practise the same puzzle until you ace it</li><li>★ Premium badge on your profile</li><li>Supports Terle — ${PREMIUM_PRICE}, cancel any time</li></ul></div></div>`, 'locked');
+      <ul class="perks"><li>Replay all ${ONCE_A_DAY.size} daily games, unlimited</li><li>Play any of the last ${ARCHIVE_DAYS} days from the archive</li><li>Detailed stats: your weakest countries and progress</li><li>7 days free, then from ${PREMIUM_PRICE} — cancel any time</li></ul></div></div>`, 'locked');
     $('#goPremium').onclick = openPremium;
     G.state = 'done';
   },
@@ -128,10 +140,11 @@ const locked = {
 };
 export function newGame() {
   clearInterval(G.tick);
-  const isLocked = ONCE_A_DAY.has(G.mode) && G.mode !== 'daily' && playedToday(G.mode) && !isPremium();
+  if (G.day && (!isPremium() || !ONCE_A_DAY.has(G.mode))) G.day = null; // the archive is for Premium daily games only
+  const isLocked = ONCE_A_DAY.has(G.mode) && playedToday(G.mode) && !isPremium();
   const impl = G.impl = isLocked ? locked : GAMES[G.mode];
-  // once-a-day games use the day's shared puzzle; replays (Premium) get a random one
-  G.rng = ONCE_A_DAY.has(G.mode) && !playedToday(G.mode) ? seeded(`${today()}|${G.mode}|${G.region}`) : Math.random;
+  // once-a-day games use the day's shared puzzle (Premium can replay it, pick a past day from the archive, or a random one)
+  G.rng = ONCE_A_DAY.has(G.mode) && G.day !== 'random' ? seeded(`${G.day || today()}|${G.mode}|${G.region}`) : Math.random;
   G.pool = !usesRegion(G.mode) || G.region === 'World' ? G.C : G.C.filter(c => c.ct === G.region);
   Object.assign(G, { found: new Set(), missed: new Set(), revealed: false, state: 'idle', elapsed: 0, streak: 0, bestStreak: 0, lastHit: 0 });
   $('#q').value = ''; $('#q').placeholder = impl.placeholder || '';
@@ -164,7 +177,7 @@ export function start() {
   const first = G.state === 'idle';
   G.state = 'run'; G.t0 = performance.now(); G.clockOn = !first || !!G.impl.manualStart; // a new game waits for the first answer (a speed run starts on its Start button)
   clearInterval(G.tick); G.tick = setInterval(stats, 200);
-  if (first && ONCE_A_DAY.has(G.mode) && G.mode !== 'daily') { markPlayed(G.mode); recordPlay(G.mode, today()).catch(() => {}); }
+  if (first && ONCE_A_DAY.has(G.mode) && !G.day && !playedToday(G.mode)) { markPlayed(G.mode); recordPlay(G.mode, today()).catch(() => {}); }
   if (first) { say(G.impl.noClock || G.impl.timed === false ? '' : 'The clock starts with your first answer.'); G.impl.start?.(ctx); }
   if (G.state !== 'run') return; // the game may end straight away
   setButtons(); stats();
@@ -203,7 +216,7 @@ export function finish(why) {
 function summary(res, isBest, unlocked) {
   const daily = ONCE_A_DAY.has(G.mode);
   const rank = res.rank ?? rankFor(res.frac ?? 0);
-  const shareText = res.share || `◎ Terle · ${G.impl.title}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + G.region : ''}\n${res.headline}${G.impl.timed !== false ? ' in ' + fmt(G.elapsed) : ''} · ${rank}`;
+  const shareText = res.share || `◎ Terle · ${tr(G.impl.title)}${usesRegion(G.mode) && G.region !== 'World' ? ' — ' + tr(G.region) : ''}\n${tr(res.headline)}${G.impl.timed !== false ? (G.lang === 'fr' ? ' en ' : ' in ') + fmt(G.elapsed) : ''} · ${tr(rank)}\n${location.origin.startsWith('http') && !location.hostname.endsWith('claude.ai') ? location.origin + '/' : ''}`.trim();
   $('#sumbox').innerHTML = `<p class="rank">${esc(rank)}</p><h2>${esc(res.title)}</h2>${isBest ? '<span class="nb">New best!</span>' : ''}
     <p class="xpline">+${res.xp} XP</p>
     <div class="big">${(res.stats || []).map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>

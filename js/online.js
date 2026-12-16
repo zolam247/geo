@@ -159,7 +159,7 @@ export async function deleteAccount() {
 
 /* ---------- sync between devices ---------- */
 // What follows a player around: game history, bests, achievements, countries found, daily log, XP, last results.
-const SYNC = ['history', 'best', 'ach', 'ever', 'dailyLog', 'xp', 'results', 'home'];
+const SYNC = ['history', 'best', 'ach', 'ever', 'dailyLog', 'xp', 'results', 'home', 'cstats'];
 function merge(local, remote) {
   const out = { ...remote, ...local };
   const h = new Map(); for (const r of [...(remote.history || []), ...(local.history || [])]) h.set(r.d + '|' + r.k, r);
@@ -170,6 +170,8 @@ function merge(local, remote) {
   out.ever = [...new Set([...(remote.ever || []), ...(local.ever || [])])];
   out.dailyLog = { ...(local.dailyLog || {}), ...(remote.dailyLog || {}) };
   out.xp = Math.max(remote.xp || 0, local.xp || 0);
+  out.cstats = { ...(remote.cstats || {}) };
+  for (const [id, [r, w]] of Object.entries(local.cstats || {})) { const o = out.cstats[id] || [0, 0]; out.cstats[id] = [Math.max(o[0], r), Math.max(o[1], w)]; }
   out.results = { ...(remote.results || {}), ...(local.results || {}) };
   out.home = local.home || remote.home || '';
   return out;

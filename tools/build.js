@@ -1,4 +1,4 @@
-// Regenerates countries.js, world.json, flags.json.
+// Regenerates countries.json, world.json and data/flags/<code>.svg (one small file per flag, loaded only when shown).
 // npm i world-atlas@2 world-countries flag-icons ; node tools/build.js <outdir>
 const fs=require('fs'),path=require('path');
 const out=process.argv[2]||'data';
@@ -45,5 +45,6 @@ for(const a of res){
     tag=tag.replace(/\s(width|height)="[^"]*"/g,'');return tag.replace('<svg','<svg width="'+(300*w/h).toFixed(1)+'" height="300" preserveAspectRatio="none"')});
   flags[a.c2]=s;
 }
-fs.writeFileSync(path.join(out,'flags.json'),JSON.stringify(flags));
+fs.mkdirSync(path.join(out,'flags'),{recursive:true});
+for(const [k,v] of Object.entries(flags)) fs.writeFileSync(path.join(out,'flags',k+'.svg'),v);
 console.log(res.length,'countries');

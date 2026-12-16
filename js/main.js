@@ -47,6 +47,7 @@ async function boot() {
     for (const a of c.al) { const k = norm(a); if (k.length > 1 && !G.lookup[k]) G.lookup[k] = c; }
   }
   for (const c of C) for (const a of [c.n, c.fr]) G.lookup[norm(a)] = c; // own names always win
+  G.flags = Object.fromEntries(C.map(c => [c.c2, 1])); // every country has a flag file in data/flags/
   initHome(play, toHomeScreen);
   const openRecords = () => { pauseIfRunning(); stopSpin(); show('records'); renderRecords(play); };
   setRecordsOpener(openRecords); initRecords(play);
@@ -59,7 +60,6 @@ async function boot() {
   $('#homeBtn').onclick = goHome;
   renderHome();
   initGlobe().then(renderHome).catch(() => {});
-  fetch('data/flags.json').then(r => r.json()).then(j => { G.flags = j; if (!$('#home').hidden) renderHome(); }).catch(() => {});
   if (location.hash === '#play') play(); else { show('home'); showView('landing'); }
   // accounts and the shared leaderboard (Supabase on the public site, the artifact database on claude.ai)
   try { await initOnline(); } catch (e) { console.warn('Online features unavailable', e); }
